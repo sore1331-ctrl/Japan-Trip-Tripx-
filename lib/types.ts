@@ -1,14 +1,19 @@
-export const CATEGORIES = ["Whisky", "Sake", "Watches", "Retro Gaming"] as const;
-export type Category = (typeof CATEGORIES)[number];
-
 export type Priority = "must-have" | "nice-to-have";
-export type Status = "want" | "bought" | "skipped";
+export type Status = "want" | "done" | "skipped";
+export type DayType = "free" | "planned";
 
-export interface Store {
+export interface Category {
+  id: string;
+  name: string;
+  color: string; // palette key, see CATEGORY_COLORS in lib/ui.ts
+  position: number;
+}
+
+export interface Place {
   id: string;
   name: string;
   area: string | null;
-  categories: string[];
+  categories: string[]; // free-text tags
   hours_text: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -18,26 +23,42 @@ export interface Store {
 export interface Item {
   id: string;
   name: string;
-  category: Category;
+  category_id: string;
   target_price_jpy: number | null;
   priority: Priority;
   status: Status;
   notes: string | null;
   actual_price_jpy: number | null;
-  store_ids: string[];
+  place_ids: string[];
   created_at: string;
+}
+
+export interface ItineraryDay {
+  id: string;
+  date: string; // ISO date
+  day_type: DayType;
+  notes: string | null;
+  place_ids: string[];
+}
+
+export interface Expense {
+  id: string;
+  name: string;
+  amount_jpy: number;
+  category_id: string | null;
+  spent_on: string; // ISO date
+  notes: string | null;
 }
 
 export interface Settings {
   id: number;
   budget_gbp: number | null;
   manual_fx_rate: number | null; // GBP per 1 JPY
-  day_plans: Record<string, string>;
 }
 
 export interface Fx {
   rate: number; // GBP per 1 JPY (manual override if set, else live)
   liveRate: number | null;
   isManual: boolean;
-  date: string | null; // date of the live rate, from the FX API
+  date: string | null;
 }

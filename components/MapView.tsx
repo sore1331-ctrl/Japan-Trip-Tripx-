@@ -3,19 +3,19 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { Store } from "@/lib/types";
+import type { Place } from "@/lib/types";
 
 interface Props {
-  stores: Store[];
+  places: Place[];
   selectedId?: string | null;
   onSelect?: (id: string) => void;
-  /** When set, tapping the map reports coordinates (used to place new stores). */
+  /** When set, tapping the map reports coordinates (used to place new pins). */
   onMapClick?: ((lat: number, lng: number) => void) | null;
 }
 
 const TOKYO_CENTER: L.LatLngExpression = [35.69, 139.73];
 
-export default function MapView({ stores, selectedId, onSelect, onMapClick }: Props) {
+export default function MapView({ places, selectedId, onSelect, onMapClick }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
@@ -54,41 +54,41 @@ export default function MapView({ stores, selectedId, onSelect, onMapClick }: Pr
     layer.clearLayers();
 
     const points: L.LatLngExpression[] = [];
-    for (const store of stores) {
-      if (store.latitude == null || store.longitude == null) continue;
-      const selected = store.id === selectedId;
-      const marker = L.circleMarker([store.latitude, store.longitude], {
+    for (const place of places) {
+      if (place.latitude == null || place.longitude == null) continue;
+      const selected = place.id === selectedId;
+      const marker = L.circleMarker([place.latitude, place.longitude], {
         radius: selected ? 11 : 8,
         color: "#ffffff",
         weight: 2,
         fillColor: selected ? "#9f1239" : "#e11d48",
         fillOpacity: 1,
       }).addTo(layer);
-      marker.bindTooltip(store.name, { direction: "top", offset: [0, -10] });
-      marker.on("click", () => onSelectRef.current?.(store.id));
-      points.push([store.latitude, store.longitude]);
+      marker.bindTooltip(place.name, { direction: "top", offset: [0, -10] });
+      marker.on("click", () => onSelectRef.current?.(place.id));
+      points.push([place.latitude, place.longitude]);
     }
 
     if (points.length > 0 && !didFitRef.current) {
       map.fitBounds(L.latLngBounds(points).pad(0.25));
       didFitRef.current = true;
     }
-  }, [stores, selectedId]);
+  }, [places, selectedId]);
 
-  // Pan to the selected store
+  // Pan to the selected place
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selectedId) return;
-    const store = stores.find((s) => s.id === selectedId);
-    if (store && store.latitude != null && store.longitude != null) {
-      map.panTo([store.latitude, store.longitude]);
+    const place = places.find((p) => p.id === selectedId);
+    if (place && place.latitude != null && place.longitude != null) {
+      map.panTo([place.latitude, place.longitude]);
     }
-  }, [selectedId, stores]);
+  }, [selectedId, places]);
 
   return (
     <div
       ref={containerRef}
-      className={`z-0 h-64 w-full rounded-xl border border-zinc-200 dark:border-zinc-800 md:h-80 ${
+      className={`z-0 h-64 w-full rounded-xl border border-zinc-200 dark:border-zinc-800 md:h-80 lg:h-full lg:min-h-96 ${
         onMapClick ? "cursor-crosshair" : ""
       }`}
     />

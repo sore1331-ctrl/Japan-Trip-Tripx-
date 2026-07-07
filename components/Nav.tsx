@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { href: "/", label: "Shortlist", icon: "🛍️" },
-  { href: "/stores", label: "Stores", icon: "📍" },
+  { href: "/", label: "Wishlist", icon: "🎯" },
+  { href: "/places", label: "Places", icon: "📍" },
   { href: "/budget", label: "Budget", icon: "💴" },
   { href: "/tax-free", label: "Tax-free", icon: "🧾" },
-  { href: "/plan", label: "Plan", icon: "🗓️" },
+  { href: "/plan", label: "Itinerary", icon: "🗓️" },
 ];
 
 export default function Nav() {
@@ -16,7 +16,7 @@ export default function Nav() {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95 md:bottom-auto md:top-0 md:border-b md:border-t-0">
-      <div className="mx-auto flex max-w-3xl items-stretch justify-around md:justify-start md:gap-1 md:px-4">
+      <div className="mx-auto flex max-w-6xl items-stretch justify-around md:justify-start md:gap-1 md:px-4">
         {TABS.map((tab) => {
           const active = pathname === tab.href;
           return (

@@ -1,31 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import { CATEGORIES, Category, Item, Priority, Status, Store } from "@/lib/types";
+import { Category, Item, Place, Priority, Status } from "@/lib/types";
 
 export interface ItemPayload {
   name: string;
-  category: Category;
+  category_id: string;
   target_price_jpy: number | null;
   priority: Priority;
   status: Status;
   notes: string | null;
-  store_ids: string[];
+  place_ids: string[];
 }
 
 export default function ItemForm({
   item,
-  stores,
+  categories,
+  places,
   onSave,
   onDelete,
 }: {
   item: Item | null;
-  stores: Store[];
+  categories: Category[];
+  places: Place[];
   onSave: (payload: ItemPayload) => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
   const [name, setName] = useState(item?.name ?? "");
-  const [category, setCategory] = useState<Category>(item?.category ?? "Whisky");
+  const [categoryId, setCategoryId] = useState(
+    item?.category_id ?? categories[0]?.id ?? ""
+  );
   const [targetPrice, setTargetPrice] = useState(
     item?.target_price_jpy?.toString() ?? ""
   );
@@ -33,30 +37,30 @@ export default function ItemForm({
     item?.priority ?? "nice-to-have"
   );
   const [notes, setNotes] = useState(item?.notes ?? "");
-  const [storeIds, setStoreIds] = useState<string[]>(item?.store_ids ?? []);
+  const [placeIds, setPlaceIds] = useState<string[]>(item?.place_ids ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function toggleStore(id: string) {
-    setStoreIds((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
+  function togglePlace(id: string) {
+    setPlaceIds((prev) =>
+      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
     );
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !categoryId) return;
     setSaving(true);
     setError(null);
     try {
       await onSave({
         name: name.trim(),
-        category,
+        category_id: categoryId,
         target_price_jpy: targetPrice ? parseInt(targetPrice, 10) : null,
         priority,
         status: item?.status ?? "want",
         notes: notes.trim() || null,
-        store_ids: storeIds,
+        place_ids: placeIds,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to save");
@@ -73,7 +77,7 @@ export default function ItemForm({
           className="input"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Hibiki Japanese Harmony"
+          placeholder="e.g. Hibiki whisky, teamLab, Senso-ji…"
           required
           autoFocus={!item}
         />
@@ -85,16 +89,16 @@ export default function ItemForm({
           <select
             id="item-category"
             className="input"
-            value={category}
-            onChange={(e) => setCategory(e.target.value as Category)}
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
           >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="item-price">Target price (JPY)</label>
+          <label className="label" htmlFor="item-price">Est. price (JPY)</label>
           <input
             id="item-price"
             className="input"
@@ -103,7 +107,7 @@ export default function ItemForm({
             inputMode="numeric"
             value={targetPrice}
             onChange={(e) => setTargetPrice(e.target.value)}
-            placeholder="e.g. 12000"
+            placeholder="optional"
           />
         </div>
       </div>
@@ -122,30 +126,30 @@ export default function ItemForm({
                   : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
               }`}
             >
-              {p === "must-have" ? "⭐ Must-have" : "Nice-to-have"}
+              {p === "must-have" ? "⭐ Must-do" : "Nice-to-have"}
             </button>
           ))}
         </div>
       </div>
 
       <div>
-        <span className="label">Stores</span>
-        {stores.length === 0 ? (
-          <p className="text-sm text-zinc-500">No stores yet — add some on the Stores tab.</p>
+        <span className="label">Places</span>
+        {places.length === 0 ? (
+          <p className="text-sm text-zinc-500">No places yet — add some on the Places tab.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            {stores.map((s) => (
+            {places.map((p) => (
               <button
-                key={s.id}
+                key={p.id}
                 type="button"
-                onClick={() => toggleStore(s.id)}
+                onClick={() => togglePlace(p.id)}
                 className={`chip border ${
-                  storeIds.includes(s.id)
+                  placeIds.includes(p.id)
                     ? "border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-500/10 dark:text-rose-300"
                     : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
                 }`}
               >
-                {s.name}
+                {p.name}
               </button>
             ))}
           </div>
@@ -159,15 +163,19 @@ export default function ItemForm({
           className="input min-h-20"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Vintage, model number, colour, backup options…"
+          placeholder="Model number, opening times, backup options…"
         />
       </div>
 
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       <div className="flex items-center gap-2 pt-1">
-        <button type="submit" className="btn-primary flex-1" disabled={saving}>
-          {saving ? "Saving…" : item ? "Save changes" : "Add item"}
+        <button
+          type="submit"
+          className="btn-primary flex-1"
+          disabled={saving || !categoryId}
+        >
+          {saving ? "Saving…" : item ? "Save changes" : "Add to wishlist"}
         </button>
         {item && onDelete && (
           <button
