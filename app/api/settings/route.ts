@@ -12,7 +12,13 @@ export async function GET() {
   return Response.json(data);
 }
 
-const ALLOWED_KEYS = ["budget_gbp", "manual_fx_rate"] as const;
+const ALLOWED_KEYS = [
+  "budget_gbp",
+  "manual_fx_rate",
+  "trip_start",
+  "trip_end",
+  "based_in",
+] as const;
 
 export async function PATCH(req: NextRequest) {
   const body = await req.json();

@@ -5,7 +5,7 @@ export type DayType = "free" | "planned";
 export interface Category {
   id: string;
   name: string;
-  color: string; // palette key, see CATEGORY_COLORS in lib/ui.ts
+  color: string; // palette key (see CATEGORY_COLORS in lib/ui.ts) or a hex colour
   position: number;
 }
 
@@ -54,6 +54,9 @@ export interface Settings {
   id: number;
   budget_gbp: number | null;
   manual_fx_rate: number | null; // GBP per 1 JPY
+  trip_start: string | null; // ISO date
+  trip_end: string | null; // ISO date
+  based_in: string | null; // where you're staying, e.g. a city or hotel area
 }
 
 export interface Fx {

@@ -1,6 +1,8 @@
+import type { CSSProperties } from "react";
 import type { Status } from "./types";
 
-// Palette keys a category can use. Stored in categories.color.
+// Preset palette keys a category can use. categories.color stores either
+// one of these keys or a raw hex colour picked from the colour wheel.
 export const CATEGORY_COLORS: Record<string, string> = {
   amber: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
   sky: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
@@ -32,8 +34,21 @@ export const CATEGORY_SWATCHES: Record<string, string> = {
   zinc: "bg-zinc-500",
 };
 
+export function isHexColor(color: string | undefined): color is string {
+  return !!color && color.startsWith("#");
+}
+
 export function categoryBadge(color: string | undefined): string {
+  if (isHexColor(color)) return "badge-custom";
   return CATEGORY_COLORS[color ?? "zinc"] ?? CATEGORY_COLORS.zinc;
+}
+
+// Inline style companion to categoryBadge: hex colours are passed through
+// a CSS variable that .badge-custom mixes into readable tint/text colours.
+export function categoryBadgeStyle(
+  color: string | undefined
+): CSSProperties | undefined {
+  return isHexColor(color) ? ({ "--cat": color } as CSSProperties) : undefined;
 }
 
 export const STATUS_STYLES: Record<Status, string> = {

@@ -8,7 +8,7 @@ import CategoryManager from "@/components/CategoryManager";
 import { apiMutate, useApi } from "@/lib/hooks";
 import { formatGBP, formatJPY } from "@/lib/format";
 import { Category, Fx, Item, Place, Status } from "@/lib/types";
-import { categoryBadge, STATUS_LABELS, STATUS_STYLES } from "@/lib/ui";
+import { categoryBadge, categoryBadgeStyle, STATUS_LABELS, STATUS_STYLES } from "@/lib/ui";
 
 type GroupBy = "none" | "category" | "status";
 const STATUSES: Status[] = ["want", "done", "skipped"];
@@ -102,7 +102,7 @@ export default function WishlistClient() {
   }
 
   function exportMarkdown() {
-    const lines: string[] = ["# Japan trip wishlist", ""];
+    const lines: string[] = ["# Trip wishlist", ""];
     for (const cat of categories ?? []) {
       const catItems = (items ?? []).filter((i) => i.category_id === cat.id);
       if (catItems.length === 0) continue;
@@ -178,7 +178,7 @@ export default function WishlistClient() {
             className={`chip border ${
               categoryFilter === "all"
                 ? "border-rose-600 bg-rose-600 text-white"
-                : "border-zinc-300 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+                : "chip-glass"
             }`}
           >
             All categories
@@ -190,7 +190,7 @@ export default function WishlistClient() {
               className={`chip border ${
                 categoryFilter === c.id
                   ? "border-rose-600 bg-rose-600 text-white"
-                  : "border-zinc-300 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+                  : "chip-glass"
               }`}
             >
               {c.name}
@@ -213,7 +213,7 @@ export default function WishlistClient() {
                 className={`chip border ${
                   statusFilter === s
                     ? "border-zinc-800 bg-zinc-800 text-white dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-900"
-                    : "border-zinc-300 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+                    : "chip-glass"
                 }`}
               >
                 {s === "all" ? "All" : STATUS_LABELS[s]}
@@ -271,7 +271,10 @@ export default function WishlistClient() {
                       </h3>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {cat && (
-                          <span className={`badge ${categoryBadge(cat.color)}`}>
+                          <span
+                            className={`badge ${categoryBadge(cat.color)}`}
+                            style={categoryBadgeStyle(cat.color)}
+                          >
                             {cat.name}
                           </span>
                         )}

@@ -1,14 +1,48 @@
 @import "tailwindcss";
 
+/* ============================================================
+   Liquid glass theme
+   Soft ambient colour field behind everything; panels are
+   translucent, blurred and edge-lit so they read as glass.
+   ============================================================ */
+
+/* Ambient background blobs (fixed, behind all content) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 30rem at 12% 8%, rgb(244 63 94 / 0.16), transparent 70%),
+    radial-gradient(48rem 34rem at 88% 18%, rgb(99 102 241 / 0.15), transparent 70%),
+    radial-gradient(50rem 36rem at 50% 105%, rgb(245 158 11 / 0.13), transparent 70%),
+    radial-gradient(30rem 24rem at 70% 60%, rgb(16 185 129 / 0.08), transparent 70%);
+}
+
+@media (prefers-color-scheme: dark) {
+  body::before {
+    background:
+      radial-gradient(42rem 30rem at 12% 8%, rgb(244 63 94 / 0.14), transparent 70%),
+      radial-gradient(48rem 34rem at 88% 18%, rgb(99 102 241 / 0.16), transparent 70%),
+      radial-gradient(50rem 36rem at 50% 105%, rgb(245 158 11 / 0.08), transparent 70%),
+      radial-gradient(30rem 24rem at 70% 60%, rgb(16 185 129 / 0.07), transparent 70%);
+  }
+}
+
 /* Component classes live in the components layer so plain utility
    classes (pl-7, text-lg, w-auto…) can still override them. */
 @layer components {
   .card {
-    @apply rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900;
+    @apply rounded-2xl border border-white/60 bg-white/55 p-4 shadow-lg shadow-zinc-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:shadow-black/30;
+  }
+
+  .glass-bar {
+    @apply border-white/50 bg-white/60 shadow-lg shadow-zinc-900/5 backdrop-blur-2xl dark:border-white/10 dark:bg-zinc-950/55 dark:shadow-black/30;
   }
 
   .input {
-    @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100;
+    @apply w-full rounded-xl border border-white/70 bg-white/60 px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm shadow-zinc-900/5 backdrop-blur outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400 dark:border-white/10 dark:bg-white/[0.07] dark:text-zinc-100;
   }
 
   .label {
@@ -16,20 +50,58 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-rose-700 active:bg-rose-800 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-400/50 bg-gradient-to-b from-rose-500 to-rose-600 px-4 py-2 text-sm font-medium text-white shadow-lg shadow-rose-600/25 backdrop-blur transition-all hover:from-rose-600 hover:to-rose-700 hover:shadow-rose-600/35 active:from-rose-700 active:to-rose-800 disabled:opacity-50 disabled:shadow-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/70 bg-white/55 px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm shadow-zinc-900/5 backdrop-blur-xl transition-colors hover:bg-white/80 dark:border-white/10 dark:bg-white/[0.08] dark:text-zinc-200 dark:hover:bg-white/[0.14];
   }
 
   .chip {
-    @apply inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium transition-colors;
+    @apply inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium backdrop-blur transition-colors;
+  }
+
+  .chip-glass {
+    @apply border-white/70 bg-white/50 text-zinc-600 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-400;
   }
 
   .badge {
     @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium;
   }
+}
+
+/* Custom (colour-wheel) category colours. The badge gets the raw hex
+   in --cat and derives a readable tint/text pair per colour scheme. */
+.badge-custom {
+  background: color-mix(in srgb, var(--cat) 20%, transparent);
+  color: color-mix(in srgb, var(--cat) 62%, black);
+}
+
+@media (prefers-color-scheme: dark) {
+  .badge-custom {
+    color: color-mix(in srgb, var(--cat) 78%, white);
+  }
+}
+
+/* Native colour-wheel input rendered as a round swatch */
+input[type="color"].color-wheel {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+input[type="color"].color-wheel::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"].color-wheel::-webkit-color-swatch {
+  border: none;
+  border-radius: 9999px;
+}
+input[type="color"].color-wheel::-moz-color-swatch {
+  border: none;
+  border-radius: 9999px;
 }
 
 /* Slightly dim OSM tiles in dark mode so the map doesn't glare */

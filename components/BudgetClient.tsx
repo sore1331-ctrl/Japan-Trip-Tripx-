@@ -5,7 +5,7 @@ import Modal from "@/components/Modal";
 import { apiMutate, useApi } from "@/lib/hooks";
 import { formatGBP, formatJPY } from "@/lib/format";
 import { Category, Expense, Fx, Item, Settings } from "@/lib/types";
-import { categoryBadge } from "@/lib/ui";
+import { categoryBadge, categoryBadgeStyle } from "@/lib/ui";
 
 export default function BudgetClient() {
   const { data: settings, refetch: refetchSettings } =
@@ -319,6 +319,7 @@ export default function BudgetClient() {
                       {cat && (
                         <span
                           className={`badge ml-1.5 ${categoryBadge(cat.color)}`}
+                          style={categoryBadgeStyle(cat.color)}
                         >
                           {cat.name}
                         </span>
@@ -389,7 +390,12 @@ function CategoryRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-2 border-b border-zinc-100 py-1.5 text-sm last:border-0 dark:border-zinc-800">
-      <span className={`badge ${categoryBadge(color)}`}>{label}</span>
+      <span
+        className={`badge ${categoryBadge(color)}`}
+        style={categoryBadgeStyle(color)}
+      >
+        {label}
+      </span>
       <div className="text-right">
         <div className="tabular-nums">
           {formatJPY(spent)}

@@ -15,7 +15,7 @@ export default function Nav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95 md:bottom-auto md:top-0 md:border-b md:border-t-0">
+    <nav className="glass-bar fixed inset-x-0 bottom-0 z-40 border-t md:bottom-auto md:top-0 md:border-b md:border-t-0">
       <div className="mx-auto flex max-w-6xl items-stretch justify-around md:justify-start md:gap-1 md:px-4">
         {TABS.map((tab) => {
           const active = pathname === tab.href;

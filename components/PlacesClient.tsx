@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Modal from "@/components/Modal";
 import Price from "@/components/Price";
 import { apiMutate, useApi } from "@/lib/hooks";
 import { Category, Fx, Item, ItineraryDay, Place } from "@/lib/types";
-import { categoryBadge, STATUS_LABELS, STATUS_STYLES } from "@/lib/ui";
+import type { GeoSuggestion } from "@/app/api/geo/search/route";
+import { categoryBadge, categoryBadgeStyle, STATUS_LABELS, STATUS_STYLES } from "@/lib/ui";
 
 const MapView = dynamic(() => import("@/components/MapView"), {
   ssr: false,
@@ -57,6 +58,73 @@ export default function PlacesClient() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Name autocomplete (OpenStreetMap search)
+  const [suggestions, setSuggestions] = useState<GeoSuggestion[]>([]);
+  const [searching, setSearching] = useState(false);
+  const suppressSearchRef = useRef(true);
+
+  // Bias search results towards where the trip is: the centre of the
+  // places already on the map (falls back to unbiased global search).
+  const biasCenter = useMemo(() => {
+    const located = (places ?? []).filter(
+      (p) => p.latitude != null && p.longitude != null
+    );
+    if (located.length === 0) return null;
+    return {
+      lat: located.reduce((s, p) => s + p.latitude!, 0) / located.length,
+      lon: located.reduce((s, p) => s + p.longitude!, 0) / located.length,
+    };
+  }, [places]);
+
+  const query = draft?.name.trim() ?? "";
+  useEffect(() => {
+    if (suppressSearchRef.current || query.length < 3) {
+      setSuggestions([]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ q: query });
+        if (biasCenter) {
+          params.set("lat", biasCenter.lat.toFixed(4));
+          params.set("lon", biasCenter.lon.toFixed(4));
+        }
+        const res = await fetch(`/api/geo/search?${params}`, {
+          signal: controller.signal,
+        });
+        const data = res.ok ? await res.json() : [];
+        setSuggestions(Array.isArray(data) ? data : []);
+      } catch {
+        // aborted or offline — just show no suggestions
+      } finally {
+        setSearching(false);
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, biasCenter]);
+
+  function applySuggestion(s: GeoSuggestion) {
+    suppressSearchRef.current = true;
+    setSuggestions([]);
+    setDraft((d) =>
+      d
+        ? {
+            ...d,
+            name: s.name,
+            area: d.area || (s.area ?? ""),
+            latitude: s.latitude.toFixed(6),
+            longitude: s.longitude.toFixed(6),
+          }
+        : d
+    );
+  }
+
   const categoryColorByName = useMemo(() => {
     const map = new Map<string, string>();
     categories?.forEach((c) => map.set(c.name.toLowerCase(), c.color));
@@ -86,11 +154,16 @@ export default function PlacesClient() {
   }, [days]);
 
   function openAdd() {
+    suppressSearchRef.current = false;
+    setSuggestions([]);
     setDraft({ ...EMPTY_DRAFT });
     setFormError(null);
   }
 
   function openEdit(place: Place) {
+    // Don't search on the prefilled name; resume once the user types
+    suppressSearchRef.current = true;
+    setSuggestions([]);
     setDraft({
       id: place.id,
       name: place.name,
@@ -256,6 +329,9 @@ export default function PlacesClient() {
                         className={`badge ${categoryBadge(
                           categoryColorByName.get(c.toLowerCase())
                         )}`}
+                        style={categoryBadgeStyle(
+                          categoryColorByName.get(c.toLowerCase())
+                        )}
                       >
                         {c}
                       </span>
@@ -344,16 +420,50 @@ export default function PlacesClient() {
           onClose={() => setDraft(null)}
         >
           <div className="space-y-4">
-            <div>
+            <div className="relative">
               <label className="label" htmlFor="place-name">Name</label>
               <input
                 id="place-name"
                 className="input"
                 value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                placeholder="e.g. Senso-ji Temple, Super Potato…"
+                onChange={(e) => {
+                  suppressSearchRef.current = false;
+                  setDraft({ ...draft, name: e.target.value });
+                }}
+                placeholder="Start typing — e.g. teamLab, Senso-ji…"
                 autoFocus={!draft.id}
+                autoComplete="off"
+                role="combobox"
+                aria-expanded={suggestions.length > 0}
+                aria-controls="place-suggestions"
               />
+              {searching && (
+                <p className="mt-1 text-xs text-zinc-400">Searching places…</p>
+              )}
+              {suggestions.length > 0 && (
+                <ul
+                  id="place-suggestions"
+                  className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-xl border border-white/60 bg-white/90 shadow-xl shadow-zinc-900/10 backdrop-blur-2xl dark:border-white/10 dark:bg-zinc-900/95"
+                >
+                  {suggestions.map((s, i) => (
+                    <li key={`${s.latitude},${s.longitude},${i}`}>
+                      <button
+                        type="button"
+                        className="w-full px-3 py-2 text-left text-sm hover:bg-rose-50 dark:hover:bg-rose-500/10"
+                        onClick={() => applySuggestion(s)}
+                      >
+                        <span className="block font-medium">📍 {s.name}</span>
+                        <span className="block truncate text-xs text-zinc-500">
+                          {s.description}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-1 text-[11px] text-zinc-400">
+                Picking a suggestion fills in the area and map location.
+              </p>
             </div>
             <div>
               <label className="label" htmlFor="place-area">Area</label>

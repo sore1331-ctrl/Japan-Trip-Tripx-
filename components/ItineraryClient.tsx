@@ -3,17 +3,21 @@
 import { useMemo, useState } from "react";
 import Modal from "@/components/Modal";
 import { apiMutate, useApi } from "@/lib/hooks";
-import { DayType, ItineraryDay, Place } from "@/lib/types";
-
-// Default trip window, used to pre-fill the date picker for new days
-const TRIP_START = "2026-09-13";
-const TRIP_END = "2026-09-27";
+import { DayType, ItineraryDay, Place, Settings } from "@/lib/types";
 
 function formatDayLong(iso: string): string {
   return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
+  });
+}
+
+function formatShort(iso: string): string {
+  return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
   });
 }
 
@@ -26,9 +30,14 @@ const DAY_TYPE_STYLES: Record<DayType, string> = {
 export default function ItineraryClient() {
   const { data: days, loading, error, refetch } = useApi<ItineraryDay[]>("/api/days");
   const { data: places } = useApi<Place[]>("/api/places");
+  const {
+    data: settings,
+    refetch: refetchSettings,
+  } = useApi<Settings>("/api/settings");
 
   const [editing, setEditing] = useState<ItineraryDay | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [tripSettingsOpen, setTripSettingsOpen] = useState(false);
 
   const placeName = useMemo(() => {
     const map = new Map<string, string>();
@@ -36,26 +45,50 @@ export default function ItineraryClient() {
     return map;
   }, [places]);
 
+  const tripStart = settings?.trip_start ?? null;
+  const tripEnd = settings?.trip_end ?? null;
+
+  // First date in the trip window without an itinerary entry yet,
+  // used to pre-fill the date picker for new days.
   const nextFreeDate = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const start = tripStart ?? today;
+    const end = tripEnd ?? start;
     const taken = new Set((days ?? []).map((d) => d.date));
-    const cursor = new Date(TRIP_START + "T00:00:00");
-    const end = new Date(TRIP_END + "T00:00:00");
-    while (cursor <= end) {
+    const cursor = new Date(start + "T00:00:00");
+    const endDate = new Date(end + "T00:00:00");
+    while (cursor <= endDate) {
       const iso = cursor.toISOString().slice(0, 10);
       if (!taken.has(iso)) return iso;
       cursor.setDate(cursor.getDate() + 1);
     }
-    return TRIP_START;
-  }, [days]);
+    return start;
+  }, [days, tripStart, tripEnd]);
+
+  const tripSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (tripStart && tripEnd)
+      parts.push(`${formatShort(tripStart)} – ${formatShort(tripEnd)}`);
+    else if (tripStart) parts.push(`from ${formatShort(tripStart)}`);
+    if (settings?.based_in) parts.push(`based in ${settings.based_in}`);
+    return parts.join(" · ");
+  }, [tripStart, tripEnd, settings?.based_in]);
 
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold">Itinerary</h1>
-          <p className="text-xs text-zinc-500">
-            Trip: 13–27 Sep 2026 · based in Chiba
-          </p>
+          <button
+            className="text-left text-xs text-zinc-500 underline-offset-2 hover:underline"
+            onClick={() => setTripSettingsOpen(true)}
+            title="Edit trip dates and home base"
+          >
+            {settings
+              ? tripSummary || "Set your trip dates & home base"
+              : "…"}
+            <span className="ml-1" aria-hidden>✎</span>
+          </button>
         </div>
         <button
           className="btn-primary px-3"
@@ -133,7 +166,112 @@ export default function ItineraryClient() {
           }}
         />
       )}
+
+      {tripSettingsOpen && settings && (
+        <TripSettingsForm
+          settings={settings}
+          onClose={() => setTripSettingsOpen(false)}
+          onSaved={() => {
+            setTripSettingsOpen(false);
+            refetchSettings();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function TripSettingsForm({
+  settings,
+  onClose,
+  onSaved,
+}: {
+  settings: Settings;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [start, setStart] = useState(settings.trip_start ?? "");
+  const [end, setEnd] = useState(settings.trip_end ?? "");
+  const [homeBase, setHomeBase] = useState(settings.based_in ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const rangeInvalid = !!start && !!end && end < start;
+
+  async function save() {
+    if (rangeInvalid) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await apiMutate("/api/settings", "PATCH", {
+        trip_start: start || null,
+        trip_end: end || null,
+        based_in: homeBase.trim() || null,
+      });
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to save");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal title="Trip settings" onClose={onClose}>
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label" htmlFor="trip-start">First day</label>
+            <input
+              id="trip-start"
+              className="input"
+              type="date"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="trip-end">Last day</label>
+            <input
+              id="trip-end"
+              className="input"
+              type="date"
+              value={end}
+              min={start || undefined}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </div>
+        </div>
+        {rangeInvalid && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            The last day is before the first day.
+          </p>
+        )}
+
+        <div>
+          <label className="label" htmlFor="trip-base">Based at</label>
+          <input
+            id="trip-base"
+            className="input"
+            value={homeBase}
+            onChange={(e) => setHomeBase(e.target.value)}
+            placeholder="e.g. Shinjuku, Hotel Gracery, Airbnb in Chiba…"
+          />
+          <p className="mt-1 text-xs text-zinc-400">
+            Where you&apos;re staying — shown on the itinerary header.
+          </p>
+        </div>
+
+        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+
+        <button
+          className="btn-primary w-full"
+          disabled={saving || rangeInvalid}
+          onClick={save}
+        >
+          {saving ? "Saving…" : "Save trip settings"}
+        </button>
+      </div>
+    </Modal>
   );
 }
 
