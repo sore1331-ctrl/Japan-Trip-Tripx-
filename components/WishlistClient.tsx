@@ -7,7 +7,8 @@ import ItemForm, { ItemPayload } from "@/components/ItemForm";
 import CategoryManager from "@/components/CategoryManager";
 import { apiMutate, useApi } from "@/lib/hooks";
 import { formatGBP, formatJPY } from "@/lib/format";
-import { Category, Fx, Item, Place, Settings, Status } from "@/lib/types";
+import { Category, Fx, Item, Place, Status, Trip } from "@/lib/types";
+import { useTrip } from "@/components/TripProvider";
 import { tripCountdown } from "@/lib/trip";
 import { categoryBadge, categoryBadgeStyle, STATUS_LABELS, STATUS_STYLES } from "@/lib/ui";
 
@@ -15,16 +16,17 @@ type GroupBy = "none" | "category" | "status";
 const STATUSES: Status[] = ["want", "done", "skipped"];
 
 export default function WishlistClient() {
-  const { data: items, loading, error, refetch } = useApi<Item[]>("/api/items");
-  const { data: places } = useApi<Place[]>("/api/places");
+  const { tripId } = useTrip();
+  const { data: items, loading, error, refetch } = useApi<Item[]>(`/api/items?trip=${tripId}`);
+  const { data: places } = useApi<Place[]>(`/api/places?trip=${tripId}`);
   const {
     data: categories,
     refetch: refetchCategories,
-  } = useApi<Category[]>("/api/categories");
-  const { data: fx } = useApi<Fx>("/api/fx");
-  const { data: settings } = useApi<Settings>("/api/settings");
+  } = useApi<Category[]>(`/api/categories?trip=${tripId}`);
+  const { data: fx } = useApi<Fx>(`/api/fx?trip=${tripId}`);
+  const { data: trip } = useApi<Trip>(`/api/trips/${tripId}`);
   const rate = fx?.rate ?? null;
-  const countdown = tripCountdown(settings?.trip_start, settings?.trip_end);
+  const countdown = tripCountdown(trip?.trip_start, trip?.trip_end);
 
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
@@ -77,7 +79,7 @@ export default function WishlistClient() {
     if (editing) {
       await apiMutate(`/api/items/${editing.id}`, "PATCH", payload);
     } else {
-      await apiMutate("/api/items", "POST", payload);
+      await apiMutate("/api/items", "POST", { ...payload, trip_id: tripId });
     }
     setFormOpen(false);
     setEditing(null);

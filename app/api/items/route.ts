@@ -1,11 +1,14 @@
 import { NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabaseServer";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const trip = req.nextUrl.searchParams.get("trip");
+  if (!trip) return Response.json({ error: "trip is required" }, { status: 400 });
   const supabase = supabaseServer();
   const { data, error } = await supabase
     .from("items")
     .select("*, item_places(place_id)")
+    .eq("trip_id", trip)
     .order("created_at", { ascending: false });
   if (error) return Response.json({ error: error.message }, { status: 500 });
 

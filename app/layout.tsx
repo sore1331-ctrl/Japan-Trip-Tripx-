@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Nav from "@/components/Nav";
+import TripProvider from "@/components/TripProvider";
+import TripGate from "@/components/TripGate";
 
 export const metadata: Metadata = {
   title: "Trip Companion",
@@ -32,10 +34,12 @@ export default function RootLayout({
               "(function(){try{var t=localStorage.getItem('theme');var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d)}catch(e){}})()",
           }}
         />
-        <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-4 md:pb-12 md:pt-24">
-          {children}
-        </main>
-        <Nav />
+        <TripProvider>
+          <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-4 md:pb-12 md:pt-24">
+            <TripGate>{children}</TripGate>
+          </main>
+          <Nav />
+        </TripProvider>
       </body>
     </html>
   );

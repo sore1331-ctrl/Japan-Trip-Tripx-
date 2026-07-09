@@ -10,6 +10,7 @@ import {
   isHexColor,
 } from "@/lib/ui";
 import type { Category } from "@/lib/types";
+import { useTrip } from "@/components/TripProvider";
 
 const COLOR_KEYS = Object.keys(CATEGORY_SWATCHES);
 
@@ -73,6 +74,7 @@ export default function CategoryManager({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const { tripId } = useTrip();
   const [newName, setNewName] = useState("");
   const [newColor, setNewColor] = useState(
     COLOR_KEYS[categories.length % COLOR_KEYS.length]
@@ -121,6 +123,7 @@ export default function CategoryManager({
         name: newName.trim(),
         color: newColor,
         position: categories.length,
+        trip_id: tripId,
       });
       setNewName("");
     });

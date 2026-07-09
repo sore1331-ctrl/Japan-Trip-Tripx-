@@ -1,10 +1,11 @@
+import { NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabaseServer";
 
 // Fallback rate (GBP per 1 JPY) if the FX API is unreachable and no manual
 // override is set. Roughly ¥190 to the pound.
 const FALLBACK_RATE = 0.00526;
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   let liveRate: number | null = null;
   let date: string | null = null;
 
@@ -28,16 +29,19 @@ export async function GET() {
   }
 
   let manual: number | null = null;
-  try {
-    const supabase = supabaseServer();
-    const { data } = await supabase
-      .from("settings")
-      .select("manual_fx_rate")
-      .eq("id", 1)
-      .single();
-    if (data?.manual_fx_rate != null) manual = Number(data.manual_fx_rate);
-  } catch {
-    // settings unavailable — use live/fallback rate
+  const trip = req.nextUrl.searchParams.get("trip");
+  if (trip) {
+    try {
+      const supabase = supabaseServer();
+      const { data } = await supabase
+        .from("trips")
+        .select("manual_fx_rate")
+        .eq("id", trip)
+        .single();
+      if (data?.manual_fx_rate != null) manual = Number(data.manual_fx_rate);
+    } catch {
+      // trip unavailable — use live/fallback rate
+    }
   }
 
   return Response.json({

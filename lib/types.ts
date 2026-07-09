@@ -51,14 +51,23 @@ export interface Expense {
   notes: string | null;
 }
 
-export interface Settings {
-  id: number;
+export interface Member {
+  id: string;
+  trip_id: string;
+  name: string;
+}
+
+export interface Trip {
+  id: string;
+  name: string;
+  join_code: string; // share this to travel together
   budget_gbp: number | null;
   manual_fx_rate: number | null; // GBP per 1 JPY
   trip_start: string | null; // ISO date
   trip_end: string | null; // ISO date
   based_in: string | null; // where you're staying, e.g. a city or hotel area
   cover_url: string | null; // trip cover photo shown on the itinerary
+  members?: Member[];
 }
 
 export interface Fx {

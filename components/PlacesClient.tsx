@@ -6,6 +6,7 @@ import Modal from "@/components/Modal";
 import Price from "@/components/Price";
 import { apiMutate, useApi } from "@/lib/hooks";
 import { Category, Fx, Item, ItineraryDay, Place } from "@/lib/types";
+import { useTrip } from "@/components/TripProvider";
 import type { GeoSuggestion } from "@/app/api/geo/search/route";
 import { categoryBadge, categoryBadgeStyle, STATUS_LABELS, STATUS_STYLES } from "@/lib/ui";
 
@@ -47,11 +48,12 @@ function formatDay(iso: string): string {
 }
 
 export default function PlacesClient() {
-  const { data: places, loading, error, refetch } = useApi<Place[]>("/api/places");
-  const { data: items } = useApi<Item[]>("/api/items");
-  const { data: days } = useApi<ItineraryDay[]>("/api/days");
-  const { data: categories } = useApi<Category[]>("/api/categories");
-  const { data: fx } = useApi<Fx>("/api/fx");
+  const { tripId } = useTrip();
+  const { data: places, loading, error, refetch } = useApi<Place[]>(`/api/places?trip=${tripId}`);
+  const { data: items } = useApi<Item[]>(`/api/items?trip=${tripId}`);
+  const { data: days } = useApi<ItineraryDay[]>(`/api/days?trip=${tripId}`);
+  const { data: categories } = useApi<Category[]>(`/api/categories?trip=${tripId}`);
+  const { data: fx } = useApi<Fx>(`/api/fx?trip=${tripId}`);
   const rate = fx?.rate ?? null;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -211,7 +213,7 @@ export default function PlacesClient() {
       if (draft.id) {
         await apiMutate(`/api/places/${draft.id}`, "PATCH", payload);
       } else {
-        await apiMutate("/api/places", "POST", payload);
+        await apiMutate("/api/places", "POST", { ...payload, trip_id: tripId });
       }
       setDraft(null);
       refetch();

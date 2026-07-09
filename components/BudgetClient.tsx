@@ -4,19 +4,21 @@ import { useEffect, useMemo, useState } from "react";
 import Modal from "@/components/Modal";
 import { apiMutate, useApi } from "@/lib/hooks";
 import { formatGBP, formatJPY } from "@/lib/format";
-import { Category, Expense, Fx, Item, Settings } from "@/lib/types";
+import { Category, Expense, Fx, Item, Trip } from "@/lib/types";
+import { useTrip } from "@/components/TripProvider";
 import { categoryBadge, categoryBadgeStyle } from "@/lib/ui";
 
 export default function BudgetClient() {
+  const { tripId } = useTrip();
   const { data: settings, refetch: refetchSettings } =
-    useApi<Settings>("/api/settings");
-  const { data: items } = useApi<Item[]>("/api/items");
+    useApi<Trip>(`/api/trips/${tripId}`);
+  const { data: items } = useApi<Item[]>(`/api/items?trip=${tripId}`);
   const {
     data: expenses,
     refetch: refetchExpenses,
-  } = useApi<Expense[]>("/api/expenses");
-  const { data: categories } = useApi<Category[]>("/api/categories");
-  const { data: fx, refetch: refetchFx } = useApi<Fx>("/api/fx");
+  } = useApi<Expense[]>(`/api/expenses?trip=${tripId}`);
+  const { data: categories } = useApi<Category[]>(`/api/categories?trip=${tripId}`);
+  const { data: fx, refetch: refetchFx } = useApi<Fx>(`/api/fx?trip=${tripId}`);
   const rate = fx?.rate ?? null;
 
   const [budgetInput, setBudgetInput] = useState("");
@@ -73,7 +75,7 @@ export default function BudgetClient() {
   async function saveBudget() {
     setSavingBudget(true);
     try {
-      await apiMutate("/api/settings", "PATCH", {
+      await apiMutate(`/api/trips/${tripId}`, "PATCH", {
         budget_gbp: budgetInput ? parseFloat(budgetInput) : null,
       });
       refetchSettings();
@@ -86,7 +88,7 @@ export default function BudgetClient() {
     setSavingFx(true);
     try {
       const yenPerPound = clear ? null : parseFloat(fxInput);
-      await apiMutate("/api/settings", "PATCH", {
+      await apiMutate(`/api/trips/${tripId}`, "PATCH", {
         manual_fx_rate:
           yenPerPound != null && yenPerPound > 0 ? 1 / yenPerPound : null,
       });
@@ -422,6 +424,7 @@ function ExpenseModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { tripId } = useTrip();
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
@@ -440,6 +443,7 @@ function ExpenseModal({
         amount_jpy: parsed,
         category_id: categoryId || null,
         spent_on: spentOn,
+        trip_id: tripId,
       });
       onSaved();
     } catch (e) {

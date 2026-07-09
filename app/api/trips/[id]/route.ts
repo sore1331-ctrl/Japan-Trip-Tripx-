@@ -1,18 +1,22 @@
 import { NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabaseServer";
 
-export async function GET() {
+type Params = { params: Promise<{ id: string }> };
+
+export async function GET(_req: NextRequest, { params }: Params) {
+  const { id } = await params;
   const supabase = supabaseServer();
   const { data, error } = await supabase
-    .from("settings")
-    .select("*")
-    .eq("id", 1)
+    .from("trips")
+    .select("*, members(id, trip_id, name)")
+    .eq("id", id)
     .single();
   if (error) return Response.json({ error: error.message }, { status: 500 });
   return Response.json(data);
 }
 
 const ALLOWED_KEYS = [
+  "name",
   "budget_gbp",
   "manual_fx_rate",
   "trip_start",
@@ -21,7 +25,8 @@ const ALLOWED_KEYS = [
   "cover_url",
 ] as const;
 
-export async function PATCH(req: NextRequest) {
+export async function PATCH(req: NextRequest, { params }: Params) {
+  const { id } = await params;
   const body = await req.json();
   const fields: Record<string, unknown> = {};
   for (const key of ALLOWED_KEYS) {
@@ -32,9 +37,9 @@ export async function PATCH(req: NextRequest) {
   }
   const supabase = supabaseServer();
   const { data, error } = await supabase
-    .from("settings")
+    .from("trips")
     .update(fields)
-    .eq("id", 1)
+    .eq("id", id)
     .select()
     .single();
   if (error) return Response.json({ error: error.message }, { status: 500 });

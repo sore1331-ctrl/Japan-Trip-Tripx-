@@ -8,7 +8,8 @@ import type { MapPin } from "@/components/MapView";
 import { apiMutate, useApi } from "@/lib/hooks";
 import { dayColor, haversineKm, hopLabel } from "@/lib/geo";
 import { tripCountdown } from "@/lib/trip";
-import { DayType, ItineraryDay, Place, Settings } from "@/lib/types";
+import { DayType, ItineraryDay, Place, Trip } from "@/lib/types";
+import { useTrip } from "@/components/TripProvider";
 
 const MapView = dynamic(() => import("@/components/MapView"), {
   ssr: false,
@@ -40,12 +41,13 @@ const DAY_TYPE_STYLES: Record<DayType, string> = {
 };
 
 export default function ItineraryClient() {
-  const { data: days, loading, error, refetch } = useApi<ItineraryDay[]>("/api/days");
-  const { data: places } = useApi<Place[]>("/api/places");
+  const { tripId } = useTrip();
+  const { data: days, loading, error, refetch } = useApi<ItineraryDay[]>(`/api/days?trip=${tripId}`);
+  const { data: places } = useApi<Place[]>(`/api/places?trip=${tripId}`);
   const {
-    data: settings,
+    data: trip,
     refetch: refetchSettings,
-  } = useApi<Settings>("/api/settings");
+  } = useApi<Trip>(`/api/trips/${tripId}`);
 
   const [editing, setEditing] = useState<ItineraryDay | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -62,8 +64,8 @@ export default function ItineraryClient() {
     return map;
   }, [places]);
 
-  const tripStart = settings?.trip_start ?? null;
-  const tripEnd = settings?.trip_end ?? null;
+  const tripStart = trip?.trip_start ?? null;
+  const tripEnd = trip?.trip_end ?? null;
   const countdown = tripCountdown(tripStart, tripEnd);
 
   // First date in the trip window without an itinerary entry yet,
@@ -88,9 +90,12 @@ export default function ItineraryClient() {
     if (tripStart && tripEnd)
       parts.push(`${formatShort(tripStart)} – ${formatShort(tripEnd)}`);
     else if (tripStart) parts.push(`from ${formatShort(tripStart)}`);
-    if (settings?.based_in) parts.push(`based in ${settings.based_in}`);
+    if (trip?.based_in) parts.push(`based in ${trip.based_in}`);
+    const buddies = trip?.members ?? [];
+    if (buddies.length > 1)
+      parts.push(`with ${buddies.map((m) => m.name).join(", ")}`);
     return parts.join(" · ");
-  }, [tripStart, tripEnd, settings?.based_in]);
+  }, [tripStart, tripEnd, trip?.based_in, trip?.members]);
 
   // Numbered, day-coloured pins: selected day only, or every day at once
   const pins: MapPin[] = useMemo(() => {
@@ -166,11 +171,11 @@ export default function ItineraryClient() {
   return (
     <div className="space-y-4">
       {/* Cover photo hero */}
-      {settings?.cover_url && (
+      {trip?.cover_url && (
         <div className="relative -mx-4 -mt-4 h-40 overflow-hidden md:mx-0 md:mt-0 md:h-52 md:rounded-3xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={settings.cover_url}
+            src={trip.cover_url}
             alt="Trip cover"
             className="h-full w-full object-cover"
           />
@@ -186,8 +191,8 @@ export default function ItineraryClient() {
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold">
-            Itinerary
-            {countdown && !settings?.cover_url && (
+            {trip?.name ?? "Itinerary"}
+            {countdown && !trip?.cover_url && (
               <span className="rounded-full bg-gradient-to-br from-orange-500/15 to-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-300">
                 {countdown}
               </span>
@@ -198,7 +203,7 @@ export default function ItineraryClient() {
             onClick={() => setTripSettingsOpen(true)}
             title="Edit trip dates, home base and cover photo"
           >
-            {settings ? tripSummary || "Set your trip dates & home base" : "…"}
+            {trip ? tripSummary || "Set your trip dates & home base" : "…"}
             <span className="ml-1" aria-hidden>✎</span>
           </button>
         </div>
@@ -479,9 +484,9 @@ export default function ItineraryClient() {
         />
       )}
 
-      {tripSettingsOpen && settings && (
+      {tripSettingsOpen && trip && (
         <TripSettingsForm
-          settings={settings}
+          trip={trip}
           onClose={() => setTripSettingsOpen(false)}
           onSaved={() => {
             setTripSettingsOpen(false);
@@ -494,18 +499,18 @@ export default function ItineraryClient() {
 }
 
 function TripSettingsForm({
-  settings,
+  trip,
   onClose,
   onSaved,
 }: {
-  settings: Settings;
+  trip: Trip;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [start, setStart] = useState(settings.trip_start ?? "");
-  const [end, setEnd] = useState(settings.trip_end ?? "");
-  const [homeBase, setHomeBase] = useState(settings.based_in ?? "");
-  const [coverUrl, setCoverUrl] = useState(settings.cover_url ?? "");
+  const [start, setStart] = useState(trip.trip_start ?? "");
+  const [end, setEnd] = useState(trip.trip_end ?? "");
+  const [homeBase, setHomeBase] = useState(trip.based_in ?? "");
+  const [coverUrl, setCoverUrl] = useState(trip.cover_url ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -516,7 +521,7 @@ function TripSettingsForm({
     setSaving(true);
     setError(null);
     try {
-      await apiMutate("/api/settings", "PATCH", {
+      await apiMutate(`/api/trips/${trip.id}`, "PATCH", {
         trip_start: start || null,
         trip_end: end || null,
         based_in: homeBase.trim() || null,
@@ -622,6 +627,7 @@ function DayForm({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { tripId } = useTrip();
   const [date, setDate] = useState(day?.date ?? defaultDate);
   const [dayType, setDayType] = useState<DayType>(day?.day_type ?? "free");
   const [notes, setNotes] = useState(day?.notes ?? "");
@@ -649,7 +655,7 @@ function DayForm({
       if (day) {
         await apiMutate(`/api/days/${day.id}`, "PATCH", payload);
       } else {
-        await apiMutate("/api/days", "POST", payload);
+        await apiMutate("/api/days", "POST", { ...payload, trip_id: tripId });
       }
       onSaved();
     } catch (e) {
