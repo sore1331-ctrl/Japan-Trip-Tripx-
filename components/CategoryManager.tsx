@@ -14,7 +14,7 @@ import type { Category } from "@/lib/types";
 const COLOR_KEYS = Object.keys(CATEGORY_SWATCHES);
 
 const SELECTED_RING =
-  "ring-2 ring-zinc-900 ring-offset-2 dark:ring-white dark:ring-offset-zinc-900";
+  "ring-2 ring-stone-900 ring-offset-2 dark:ring-white dark:ring-offset-stone-900";
 
 /** Preset swatches plus a native colour-wheel input for any custom hex. */
 function ColorPicker({
@@ -135,7 +135,7 @@ export default function CategoryManager({
             return (
               <div
                 key={cat.id}
-                className="rounded-xl border border-white/60 bg-white/40 p-2.5 dark:border-white/10 dark:bg-white/[0.04]"
+                className="rounded-2xl border border-orange-100/80 bg-[#fffaf3]/50 p-2.5 dark:border-white/10 dark:bg-orange-50/[0.04]"
               >
                 <div className="flex items-center gap-2">
                   <button
@@ -149,7 +149,7 @@ export default function CategoryManager({
                   </button>
                   <span className="ml-auto" />
                   <button
-                    className="text-xs font-medium text-zinc-500 underline"
+                    className="text-xs font-medium text-stone-500 underline"
                     onClick={() =>
                       setEditingId(editingId === cat.id ? null : cat.id)
                     }
@@ -196,11 +196,11 @@ export default function CategoryManager({
             );
           })}
           {categories.length === 0 && (
-            <p className="text-sm text-zinc-500">No categories yet — add one below.</p>
+            <p className="text-sm text-stone-500">No categories yet — add one below.</p>
           )}
         </div>
 
-        <div className="space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+        <div className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800">
           <span className="label">New category</span>
           <div className="flex gap-2">
             <input

@@ -10,12 +10,12 @@ export default function Price({
   className?: string;
 }) {
   if (jpy == null)
-    return <span className={`text-zinc-400 ${className}`}>—</span>;
+    return <span className={`text-stone-400 ${className}`}>—</span>;
   return (
     <span className={className}>
       <span className="font-medium tabular-nums">{formatJPY(jpy)}</span>
       {rate != null && (
-        <span className="text-zinc-500 dark:text-zinc-400">
+        <span className="text-stone-500 dark:text-stone-400">
           {" "}
           ≈ {formatGBP(jpy * rate)}
         </span>

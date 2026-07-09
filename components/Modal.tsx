@@ -15,7 +15,7 @@ export default function Modal({
       onClick={onClose}
     >
       <div
-        className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-white/60 bg-white/80 p-4 shadow-2xl shadow-zinc-900/20 backdrop-blur-2xl dark:border-white/10 dark:bg-zinc-900/85 md:max-w-lg md:rounded-3xl"
+        className="max-h-[90dvh] w-full overflow-y-auto rounded-t-[2rem] border border-orange-100/70 bg-[#fffaf3]/85 p-4 shadow-2xl shadow-stone-900/20 backdrop-blur-2xl dark:border-white/10 dark:bg-[#201812]/90 md:max-w-lg md:rounded-[2rem]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -23,7 +23,7 @@ export default function Modal({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="rounded-full p-2 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path

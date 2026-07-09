@@ -122,8 +122,8 @@ export default function ItemForm({
               onClick={() => setPriority(p)}
               className={`chip border ${
                 priority === p
-                  ? "border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-500/10 dark:text-rose-300"
-                  : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
+                  ? "border-orange-400/70 bg-gradient-to-br from-orange-500/15 to-rose-500/15 text-rose-600 dark:border-orange-400/40 dark:text-rose-300"
+                  : "border-stone-300 text-stone-600 dark:border-stone-700 dark:text-stone-400"
               }`}
             >
               {p === "must-have" ? "⭐ Must-do" : "Nice-to-have"}
@@ -135,7 +135,7 @@ export default function ItemForm({
       <div>
         <span className="label">Places</span>
         {places.length === 0 ? (
-          <p className="text-sm text-zinc-500">No places yet — add some on the Places tab.</p>
+          <p className="text-sm text-stone-500">No places yet — add some on the Places tab.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {places.map((p) => (
@@ -145,8 +145,8 @@ export default function ItemForm({
                 onClick={() => togglePlace(p.id)}
                 className={`chip border ${
                   placeIds.includes(p.id)
-                    ? "border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-500/10 dark:text-rose-300"
-                    : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
+                    ? "border-orange-400/70 bg-gradient-to-br from-orange-500/15 to-rose-500/15 text-rose-600 dark:border-orange-400/40 dark:text-rose-300"
+                    : "border-stone-300 text-stone-600 dark:border-stone-700 dark:text-stone-400"
                 }`}
               >
                 {p.name}

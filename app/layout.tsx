@@ -11,8 +11,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#faf4ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#140f0a" },
   ],
 };
 
@@ -23,8 +23,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#eef0f9] text-zinc-900 antialiased dark:bg-[#0a0a13] dark:text-zinc-100">
-        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-4 md:pb-12 md:pt-20">
+      <body className="min-h-screen bg-[#faf4ec] text-stone-800 antialiased dark:bg-[#140f0a] dark:text-stone-100">
+        <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-4 md:pb-12 md:pt-24">
           {children}
         </main>
         <Nav />

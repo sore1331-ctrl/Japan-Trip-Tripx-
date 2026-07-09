@@ -47,7 +47,7 @@ export default function TaxFreePage() {
     <div className="space-y-4">
       <header>
         <h1 className="text-xl font-bold">Tax-free calculator</h1>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-stone-500">
           {Math.round(CONSUMPTION_TAX_RATE * 100)}% consumption tax · min spend{" "}
           {formatJPY(TAX_FREE_MIN_SPEND_JPY)}
         </p>
@@ -57,7 +57,7 @@ export default function TaxFreePage() {
         <div>
           <label className="label" htmlFor="tax-price">Price (JPY)</label>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-400">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-stone-400">
               ¥
             </span>
             <input
@@ -79,8 +79,8 @@ export default function TaxFreePage() {
             onClick={() => setIncludesTax(true)}
             className={`chip flex-1 border ${
               includesTax
-                ? "border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-500/10 dark:text-rose-300"
-                : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
+                ? "border-orange-400/70 bg-gradient-to-br from-orange-500/15 to-rose-500/15 text-rose-600 dark:border-orange-400/40 dark:text-rose-300"
+                : "border-stone-300 text-stone-600 dark:border-stone-700 dark:text-stone-400"
             }`}
           >
             Tax included (税込)
@@ -89,8 +89,8 @@ export default function TaxFreePage() {
             onClick={() => setIncludesTax(false)}
             className={`chip flex-1 border ${
               !includesTax
-                ? "border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-500/10 dark:text-rose-300"
-                : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
+                ? "border-orange-400/70 bg-gradient-to-br from-orange-500/15 to-rose-500/15 text-rose-600 dark:border-orange-400/40 dark:text-rose-300"
+                : "border-stone-300 text-stone-600 dark:border-stone-700 dark:text-stone-400"
             }`}
           >
             Pre-tax (税抜)
@@ -98,20 +98,20 @@ export default function TaxFreePage() {
         </div>
 
         {preTax != null && taxAmount != null && (
-          <div className="space-y-2 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/60">
+          <div className="space-y-2 rounded-2xl bg-orange-50/60 p-3 dark:bg-orange-50/[0.05]">
             <div className="flex items-baseline justify-between">
-              <span className="text-sm text-zinc-500">Tax-free price</span>
+              <span className="text-sm text-stone-500">Tax-free price</span>
               <span className="text-lg font-semibold tabular-nums">
                 {formatJPY(preTax)}
                 {rate != null && (
-                  <span className="ml-1 text-sm font-normal text-zinc-500">
+                  <span className="ml-1 text-sm font-normal text-stone-500">
                     ≈ {formatGBP(preTax * rate)}
                   </span>
                 )}
               </span>
             </div>
             <div className="flex items-baseline justify-between">
-              <span className="text-sm text-zinc-500">You save (10% tax)</span>
+              <span className="text-sm text-stone-500">You save (10% tax)</span>
               <span className="font-medium tabular-nums text-green-600 dark:text-green-400">
                 {formatJPY(taxAmount)}
                 {rate != null && (
@@ -136,8 +136,8 @@ export default function TaxFreePage() {
         )}
       </section>
 
-      <section className="card space-y-2 text-sm text-zinc-600 dark:text-zinc-300">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+      <section className="card space-y-2 text-sm text-stone-600 dark:text-stone-300">
+        <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
           How tourist tax-free works
         </h2>
         <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed">

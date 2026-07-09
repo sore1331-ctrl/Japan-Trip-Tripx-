@@ -12,7 +12,7 @@ import { categoryBadge, categoryBadgeStyle, STATUS_LABELS, STATUS_STYLES } from 
 const MapView = dynamic(() => import("@/components/MapView"), {
   ssr: false,
   loading: () => (
-    <div className="h-64 w-full animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-800 md:h-80 lg:h-full lg:min-h-96" />
+    <div className="h-64 w-full animate-pulse rounded-3xl bg-stone-200 dark:bg-stone-800 md:h-80 lg:h-full lg:min-h-96" />
   ),
 });
 
@@ -219,7 +219,7 @@ export default function PlacesClient() {
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold">Places</h1>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-stone-500">
             {places ? `${places.length} places` : "…"} · shops & sights
           </p>
         </div>
@@ -229,7 +229,7 @@ export default function PlacesClient() {
       </header>
 
       {picking && (
-        <div className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium text-white">
+        <div className="rounded-2xl bg-gradient-to-br from-orange-500 to-rose-500 px-4 py-2 text-sm font-medium text-white shadow-lg shadow-orange-500/25">
           Tap the map to set the location…{" "}
           <button className="underline" onClick={() => setPicking(false)}>
             cancel
@@ -264,7 +264,7 @@ export default function PlacesClient() {
 
         <div className="mt-4 space-y-2 lg:mt-0">
           {loading && (
-            <p className="py-8 text-center text-sm text-zinc-500">Loading…</p>
+            <p className="py-8 text-center text-sm text-stone-500">Loading…</p>
           )}
           {error && (
             <p className="py-8 text-center text-sm text-red-600 dark:text-red-400">
@@ -279,7 +279,7 @@ export default function PlacesClient() {
               <article
                 key={place.id}
                 className={`card cursor-pointer p-3 transition-colors ${
-                  selected ? "border-rose-400 dark:border-rose-600" : ""
+                  selected ? "border-orange-400 dark:border-orange-500/60" : ""
                 }`}
                 onClick={() => setSelectedId(selected ? null : place.id)}
               >
@@ -287,12 +287,12 @@ export default function PlacesClient() {
                   <div className="min-w-0">
                     <h3 className="font-medium leading-snug">{place.name}</h3>
                     {place.area && (
-                      <p className="text-xs text-zinc-500">📍 {place.area}</p>
+                      <p className="text-xs text-stone-500">📍 {place.area}</p>
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     {tagged.length > 0 && (
-                      <span className="badge bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                      <span className="badge bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300">
                         {tagged.length} item{tagged.length === 1 ? "" : "s"}
                       </span>
                     )}
@@ -302,7 +302,7 @@ export default function PlacesClient() {
                       </span>
                     )}
                     <button
-                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                      className="rounded-full p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
                       aria-label={`Edit ${place.name}`}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -340,19 +340,19 @@ export default function PlacesClient() {
                 )}
 
                 {place.hours_text && (
-                  <p className="mt-1.5 text-xs text-zinc-500">
+                  <p className="mt-1.5 text-xs text-stone-500">
                     🕒 {place.hours_text}
                   </p>
                 )}
 
                 {selected && (
-                  <div className="mt-3 space-y-3 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+                  <div className="mt-3 space-y-3 border-t border-stone-100 pt-2 dark:border-stone-800">
                     <div>
-                      <h4 className="mb-1.5 text-xs font-semibold text-zinc-500">
+                      <h4 className="mb-1.5 text-xs font-semibold text-stone-500">
                         Wishlist entries here
                       </h4>
                       {tagged.length === 0 ? (
-                        <p className="text-xs text-zinc-400">
+                        <p className="text-xs text-stone-400">
                           Nothing tagged to this place yet.
                         </p>
                       ) : (
@@ -386,11 +386,11 @@ export default function PlacesClient() {
                       )}
                     </div>
                     <div>
-                      <h4 className="mb-1.5 text-xs font-semibold text-zinc-500">
+                      <h4 className="mb-1.5 text-xs font-semibold text-stone-500">
                         On the itinerary
                       </h4>
                       {onDays.length === 0 ? (
-                        <p className="text-xs text-zinc-400">
+                        <p className="text-xs text-stone-400">
                           Not attached to any day yet — do it on the Itinerary tab.
                         </p>
                       ) : (
@@ -438,22 +438,22 @@ export default function PlacesClient() {
                 aria-controls="place-suggestions"
               />
               {searching && (
-                <p className="mt-1 text-xs text-zinc-400">Searching places…</p>
+                <p className="mt-1 text-xs text-stone-400">Searching places…</p>
               )}
               {suggestions.length > 0 && (
                 <ul
                   id="place-suggestions"
-                  className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-xl border border-white/60 bg-white/90 shadow-xl shadow-zinc-900/10 backdrop-blur-2xl dark:border-white/10 dark:bg-zinc-900/95"
+                  className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-orange-100/80 bg-[#fffaf3]/90 shadow-xl shadow-orange-900/10 backdrop-blur-2xl dark:border-white/10 dark:bg-stone-900/95"
                 >
                   {suggestions.map((s, i) => (
                     <li key={`${s.latitude},${s.longitude},${i}`}>
                       <button
                         type="button"
-                        className="w-full px-3 py-2 text-left text-sm hover:bg-rose-50 dark:hover:bg-rose-500/10"
+                        className="w-full px-3 py-2 text-left text-sm hover:bg-orange-50 dark:hover:bg-orange-500/10"
                         onClick={() => applySuggestion(s)}
                       >
                         <span className="block font-medium">📍 {s.name}</span>
-                        <span className="block truncate text-xs text-zinc-500">
+                        <span className="block truncate text-xs text-stone-500">
                           {s.description}
                         </span>
                       </button>
@@ -461,7 +461,7 @@ export default function PlacesClient() {
                   ))}
                 </ul>
               )}
-              <p className="mt-1 text-[11px] text-zinc-400">
+              <p className="mt-1 text-[11px] text-stone-400">
                 Picking a suggestion fills in the area and map location.
               </p>
             </div>

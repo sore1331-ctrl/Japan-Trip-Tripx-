@@ -139,7 +139,7 @@ export default function WishlistClient() {
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold">Wishlist</h1>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-stone-500">
             {items ? `${items.length} entries` : "…"}
             {fx && (
               <span>
@@ -177,7 +177,7 @@ export default function WishlistClient() {
             onClick={() => setCategoryFilter("all")}
             className={`chip border ${
               categoryFilter === "all"
-                ? "border-rose-600 bg-rose-600 text-white"
+                ? "border-orange-400/60 bg-gradient-to-br from-orange-500 to-rose-500 text-white shadow-md shadow-orange-500/25"
                 : "chip-glass"
             }`}
           >
@@ -189,7 +189,7 @@ export default function WishlistClient() {
               onClick={() => setCategoryFilter(c.id)}
               className={`chip border ${
                 categoryFilter === c.id
-                  ? "border-rose-600 bg-rose-600 text-white"
+                  ? "border-orange-400/60 bg-gradient-to-br from-orange-500 to-rose-500 text-white shadow-md shadow-orange-500/25"
                   : "chip-glass"
               }`}
             >
@@ -198,7 +198,7 @@ export default function WishlistClient() {
           ))}
           <button
             onClick={() => setManagingCategories(true)}
-            className="chip border border-dashed border-zinc-400 text-zinc-500 dark:border-zinc-600 dark:text-zinc-400"
+            className="chip border border-dashed border-stone-400 text-stone-500 dark:border-stone-600 dark:text-stone-400"
             title="Manage categories"
           >
             ⚙ Edit
@@ -212,7 +212,7 @@ export default function WishlistClient() {
                 onClick={() => setStatusFilter(s)}
                 className={`chip border ${
                   statusFilter === s
-                    ? "border-zinc-800 bg-zinc-800 text-white dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-900"
+                    ? "border-stone-800 bg-stone-800 text-white dark:border-stone-200 dark:bg-stone-200 dark:text-stone-900"
                     : "chip-glass"
                 }`}
               >
@@ -220,7 +220,7 @@ export default function WishlistClient() {
               </button>
             ))}
           </div>
-          <label className="ml-auto flex items-center gap-1.5 text-xs text-zinc-500">
+          <label className="ml-auto flex items-center gap-1.5 text-xs text-stone-500">
             Group by
             <select
               className="input w-auto py-1 text-xs"
@@ -236,12 +236,12 @@ export default function WishlistClient() {
       </div>
 
       {/* List */}
-      {loading && <p className="py-8 text-center text-sm text-zinc-500">Loading…</p>}
+      {loading && <p className="py-8 text-center text-sm text-stone-500">Loading…</p>}
       {error && (
         <p className="py-8 text-center text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
       {!loading && !error && filtered.length === 0 && (
-        <div className="card py-10 text-center text-sm text-zinc-500">
+        <div className="card py-10 text-center text-sm text-stone-500">
           {items?.length
             ? "Nothing matches these filters."
             : "Empty so far — tap “+ Add” for anything you want to buy, see, do or eat."}
@@ -251,7 +251,7 @@ export default function WishlistClient() {
       {groups.map((group) => (
         <section key={group.key} className="space-y-2">
           {group.label && (
-            <h2 className="pt-1 text-sm font-semibold text-zinc-500 dark:text-zinc-400">
+            <h2 className="pt-1 text-sm font-semibold text-stone-500 dark:text-stone-400">
               {group.label}{" "}
               <span className="font-normal">({group.items.length})</span>
             </h2>
@@ -284,7 +284,7 @@ export default function WishlistClient() {
                       </div>
                     </div>
                     <button
-                      className="shrink-0 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                      className="shrink-0 rounded-full p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
                       aria-label={`Edit ${item.name}`}
                       onClick={() => {
                         setEditing(item);
@@ -306,9 +306,9 @@ export default function WishlistClient() {
                     {item.status === "done" && item.actual_price_jpy != null ? (
                       <>
                         <Price jpy={item.actual_price_jpy} rate={rate} />
-                        <span className="ml-1 text-xs text-zinc-400">spent</span>
+                        <span className="ml-1 text-xs text-stone-400">spent</span>
                         {item.target_price_jpy != null && (
-                          <span className="ml-2 text-xs text-zinc-400">
+                          <span className="ml-2 text-xs text-stone-400">
                             (est. {formatJPY(item.target_price_jpy)})
                           </span>
                         )}
@@ -317,14 +317,14 @@ export default function WishlistClient() {
                       <>
                         <Price jpy={item.target_price_jpy} rate={rate} />
                         {item.target_price_jpy != null && (
-                          <span className="ml-1 text-xs text-zinc-400">est.</span>
+                          <span className="ml-1 text-xs text-stone-400">est.</span>
                         )}
                       </>
                     )}
                   </div>
 
                   {item.place_ids.length > 0 && (
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
                       📍{" "}
                       {item.place_ids
                         .map((id) => placeName.get(id))
@@ -334,7 +334,7 @@ export default function WishlistClient() {
                   )}
 
                   {item.notes && (
-                    <p className="line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="line-clamp-2 text-xs text-stone-500 dark:text-stone-400">
                       {item.notes}
                     </p>
                   )}
@@ -348,8 +348,8 @@ export default function WishlistClient() {
                           item.status === s
                             ? s === "done"
                               ? "border-green-600 bg-green-600 text-white"
-                              : "border-zinc-700 bg-zinc-700 text-white dark:border-zinc-300 dark:bg-zinc-300 dark:text-zinc-900"
-                            : "border-zinc-200 text-zinc-500 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-400"
+                              : "border-stone-700 bg-stone-700 text-white dark:border-stone-300 dark:bg-stone-300 dark:text-stone-900"
+                            : "border-stone-200 text-stone-500 hover:border-stone-400 dark:border-stone-700 dark:text-stone-400"
                         }`}
                       >
                         {STATUS_LABELS[s]}
@@ -372,7 +372,7 @@ export default function WishlistClient() {
           }}
         >
           {(categories ?? []).length === 0 ? (
-            <div className="space-y-3 text-sm text-zinc-500">
+            <div className="space-y-3 text-sm text-stone-500">
               <p>You need at least one category first.</p>
               <button
                 className="btn-primary"
@@ -459,7 +459,7 @@ function DoneModal({
             autoFocus
           />
           {parsed != null && !Number.isNaN(parsed) && rate != null && (
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-stone-500">
               ≈ {formatGBP(parsed * rate)}
             </p>
           )}

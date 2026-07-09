@@ -103,7 +103,7 @@ export default function BudgetClient() {
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold">Budget</h1>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-stone-500">
             {doneItems.length} wishlist buy{doneItems.length === 1 ? "" : "s"} ·{" "}
             {(expenses ?? []).length} expense
             {(expenses ?? []).length === 1 ? "" : "s"}
@@ -120,7 +120,7 @@ export default function BudgetClient() {
           <h2 className="text-sm font-semibold">Overall budget</h2>
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-400">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-stone-400">
                 £
               </span>
               <input
@@ -149,7 +149,7 @@ export default function BudgetClient() {
                 <span>
                   Spent{" "}
                   <strong className="tabular-nums">{formatGBP(spentGbp)}</strong>{" "}
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-stone-500">
                     ({formatJPY(spentJpy)})
                   </span>
                 </span>
@@ -157,7 +157,7 @@ export default function BudgetClient() {
                   className={
                     remaining != null && remaining < 0
                       ? "font-semibold text-red-600 dark:text-red-400"
-                      : "text-zinc-500"
+                      : "text-stone-500"
                   }
                 >
                   {remaining != null && remaining < 0
@@ -166,7 +166,7 @@ export default function BudgetClient() {
                 </span>
               </div>
               <div
-                className="h-2.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
+                className="h-2.5 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800"
                 role="progressbar"
                 aria-valuenow={Math.round(pct)}
                 aria-valuemin={0}
@@ -183,12 +183,12 @@ export default function BudgetClient() {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <p className="text-right text-xs text-zinc-500">
+              <p className="text-right text-xs text-stone-500">
                 {Math.round(pct)}% of {formatGBP(budget)}
               </p>
             </>
           ) : (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-stone-500">
               Set a budget to see progress. Wishlist entries marked Done and
               logged expenses both count.
             </p>
@@ -206,20 +206,20 @@ export default function BudgetClient() {
                   manual override
                 </span>
               ) : (
-                <span className="text-xs text-zinc-500">
+                <span className="text-xs text-stone-500">
                   live ECB rate{fx.date ? ` (${fx.date})` : ""}
                 </span>
               )}
             </p>
           )}
           {fx?.isManual && fx.liveRate != null && (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-stone-500">
               Live rate is £1 = {formatJPY(1 / fx.liveRate)}
             </p>
           )}
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-400">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-stone-400">
                 ¥
               </span>
               <input
@@ -251,7 +251,7 @@ export default function BudgetClient() {
               </button>
             )}
           </div>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-stone-500">
             Lock a rate (¥ per £1) if you exchanged cash at a known rate; clear
             it to go back to the live rate.
           </p>
@@ -284,7 +284,7 @@ export default function BudgetClient() {
             />
           )}
           {byCategory.size === 0 && (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-stone-500">
               Nothing spent yet — totals appear here as you buy and log.
             </p>
           )}
@@ -294,24 +294,24 @@ export default function BudgetClient() {
         <section className="card space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Expenses</h2>
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-stone-500">
               {formatJPY(expensesSpentJpy)}
               {rate != null && ` ≈ ${formatGBP(expensesSpentJpy * rate)}`}
             </span>
           </div>
           {(expenses ?? []).length === 0 && (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-stone-500">
               Log meals, trains, tickets, hotels — anything outside the wishlist.
             </p>
           )}
-          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <ul className="divide-y divide-stone-100 dark:divide-stone-800">
             {(expenses ?? []).map((e) => {
               const cat = categories?.find((c) => c.id === e.category_id);
               return (
                 <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
                   <div className="min-w-0 flex-1">
                     <p className="truncate">{e.name}</p>
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-[11px] text-stone-400">
                       {new Date(e.spent_on + "T00:00:00").toLocaleDateString(
                         "en-GB",
                         { day: "numeric", month: "short" }
@@ -329,13 +329,13 @@ export default function BudgetClient() {
                   <span className="shrink-0 tabular-nums">
                     {formatJPY(e.amount_jpy)}
                     {rate != null && (
-                      <span className="ml-1 text-xs text-zinc-500">
+                      <span className="ml-1 text-xs text-stone-500">
                         ≈ {formatGBP(e.amount_jpy * rate)}
                       </span>
                     )}
                   </span>
                   <button
-                    className="shrink-0 rounded p-1 text-zinc-400 hover:text-red-600 dark:hover:text-red-400"
+                    className="shrink-0 rounded p-1 text-stone-400 hover:text-red-600 dark:hover:text-red-400"
                     aria-label={`Delete expense ${e.name}`}
                     onClick={async () => {
                       if (confirm(`Delete "${e.name}"?`)) {
@@ -389,7 +389,7 @@ function CategoryRow({
   rate: number | null;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 border-b border-zinc-100 py-1.5 text-sm last:border-0 dark:border-zinc-800">
+    <div className="flex items-center justify-between gap-2 border-b border-stone-100 py-1.5 text-sm last:border-0 dark:border-stone-800">
       <span
         className={`badge ${categoryBadge(color)}`}
         style={categoryBadgeStyle(color)}
@@ -400,10 +400,10 @@ function CategoryRow({
         <div className="tabular-nums">
           {formatJPY(spent)}
           {rate != null && (
-            <span className="text-xs text-zinc-500"> ≈ {formatGBP(spent * rate)}</span>
+            <span className="text-xs text-stone-500"> ≈ {formatGBP(spent * rate)}</span>
           )}
         </div>
-        <div className="text-[11px] text-zinc-400">
+        <div className="text-[11px] text-stone-400">
           {count} entr{count === 1 ? "y" : "ies"}
         </div>
       </div>
@@ -476,7 +476,7 @@ function ExpenseModal({
               placeholder="e.g. 1200"
             />
             {parsed != null && !Number.isNaN(parsed) && rate != null && (
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-stone-500">
                 ≈ {formatGBP(parsed * rate)}
               </p>
             )}

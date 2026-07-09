@@ -17,7 +17,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
     "bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-300",
   teal: "bg-teal-100 text-teal-800 dark:bg-teal-500/15 dark:text-teal-300",
   lime: "bg-lime-100 text-lime-800 dark:bg-lime-500/15 dark:text-lime-300",
-  zinc: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+  zinc: "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300",
 };
 
 // Solid swatch versions used in the category manager colour picker
@@ -31,7 +31,7 @@ export const CATEGORY_SWATCHES: Record<string, string> = {
   indigo: "bg-indigo-500",
   teal: "bg-teal-500",
   lime: "bg-lime-500",
-  zinc: "bg-zinc-500",
+  zinc: "bg-stone-500",
 };
 
 export function isHexColor(color: string | undefined): color is string {
@@ -52,10 +52,10 @@ export function categoryBadgeStyle(
 }
 
 export const STATUS_STYLES: Record<Status, string> = {
-  want: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+  want: "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300",
   done: "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300",
   skipped:
-    "bg-zinc-100 text-zinc-500 line-through dark:bg-zinc-800 dark:text-zinc-500",
+    "bg-stone-100 text-stone-500 line-through dark:bg-stone-800 dark:text-stone-500",
 };
 
 export const STATUS_LABELS: Record<Status, string> = {

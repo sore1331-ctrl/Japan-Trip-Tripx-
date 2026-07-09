@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /* ============================================================
-   Liquid glass theme
-   Soft ambient colour field behind everything; panels are
-   translucent, blurred and edge-lit so they read as glass.
+   Warm liquid glass theme
+   A sunset-toned ambient colour field behind everything; panels
+   are translucent, blurred and edge-lit so they read as warm
+   glass. Shapes are round and bubbly, motion is soft.
    ============================================================ */
 
 /* Ambient background blobs (fixed, behind all content) */
@@ -14,19 +15,19 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(42rem 30rem at 12% 8%, rgb(244 63 94 / 0.16), transparent 70%),
-    radial-gradient(48rem 34rem at 88% 18%, rgb(99 102 241 / 0.15), transparent 70%),
-    radial-gradient(50rem 36rem at 50% 105%, rgb(245 158 11 / 0.13), transparent 70%),
-    radial-gradient(30rem 24rem at 70% 60%, rgb(16 185 129 / 0.08), transparent 70%);
+    radial-gradient(44rem 32rem at 10% 5%, rgb(251 146 60 / 0.2), transparent 70%),
+    radial-gradient(48rem 34rem at 90% 15%, rgb(244 63 94 / 0.14), transparent 70%),
+    radial-gradient(52rem 38rem at 45% 108%, rgb(251 191 36 / 0.2), transparent 70%),
+    radial-gradient(30rem 26rem at 72% 55%, rgb(236 72 153 / 0.08), transparent 70%);
 }
 
 @media (prefers-color-scheme: dark) {
   body::before {
     background:
-      radial-gradient(42rem 30rem at 12% 8%, rgb(244 63 94 / 0.14), transparent 70%),
-      radial-gradient(48rem 34rem at 88% 18%, rgb(99 102 241 / 0.16), transparent 70%),
-      radial-gradient(50rem 36rem at 50% 105%, rgb(245 158 11 / 0.08), transparent 70%),
-      radial-gradient(30rem 24rem at 70% 60%, rgb(16 185 129 / 0.07), transparent 70%);
+      radial-gradient(44rem 32rem at 10% 5%, rgb(251 146 60 / 0.13), transparent 70%),
+      radial-gradient(48rem 34rem at 90% 15%, rgb(244 63 94 / 0.12), transparent 70%),
+      radial-gradient(52rem 38rem at 45% 108%, rgb(251 191 36 / 0.09), transparent 70%),
+      radial-gradient(30rem 26rem at 72% 55%, rgb(236 72 153 / 0.07), transparent 70%);
   }
 }
 
@@ -34,35 +35,35 @@ body::before {
    classes (pl-7, text-lg, w-auto…) can still override them. */
 @layer components {
   .card {
-    @apply rounded-2xl border border-white/60 bg-white/55 p-4 shadow-lg shadow-zinc-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:shadow-black/30;
+    @apply rounded-3xl border border-orange-100/70 bg-[#fffaf3]/65 p-4 shadow-lg shadow-orange-900/5 backdrop-blur-xl transition-shadow duration-300 dark:border-white/10 dark:bg-orange-50/[0.05] dark:shadow-black/30;
   }
 
   .glass-bar {
-    @apply border-white/50 bg-white/60 shadow-lg shadow-zinc-900/5 backdrop-blur-2xl dark:border-white/10 dark:bg-zinc-950/55 dark:shadow-black/30;
+    @apply border border-orange-100/70 bg-[#fffaf3]/70 shadow-xl shadow-orange-900/10 backdrop-blur-2xl dark:border-white/10 dark:bg-[#1c150f]/70 dark:shadow-black/40;
   }
 
   .input {
-    @apply w-full rounded-xl border border-white/70 bg-white/60 px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm shadow-zinc-900/5 backdrop-blur outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400 dark:border-white/10 dark:bg-white/[0.07] dark:text-zinc-100;
+    @apply w-full rounded-2xl border border-orange-100/90 bg-[#fffaf3]/70 px-3.5 py-2 text-sm text-stone-900 placeholder-stone-400 shadow-sm shadow-orange-900/5 backdrop-blur outline-none transition-colors duration-200 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/40 dark:border-white/10 dark:bg-orange-50/[0.06] dark:text-stone-100 dark:focus:border-orange-400/50;
   }
 
   .label {
-    @apply mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400;
+    @apply mb-1 block text-xs font-medium text-stone-500 dark:text-stone-400;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-400/50 bg-gradient-to-b from-rose-500 to-rose-600 px-4 py-2 text-sm font-medium text-white shadow-lg shadow-rose-600/25 backdrop-blur transition-all hover:from-rose-600 hover:to-rose-700 hover:shadow-rose-600/35 active:from-rose-700 active:to-rose-800 disabled:opacity-50 disabled:shadow-none;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-orange-300/60 bg-gradient-to-br from-orange-500 via-rose-500 to-rose-600 px-4.5 py-2 text-sm font-medium text-white shadow-lg shadow-orange-500/30 backdrop-blur transition-all duration-200 ease-out hover:scale-[1.03] hover:shadow-xl hover:shadow-orange-500/40 active:scale-95 disabled:scale-100 disabled:opacity-50 disabled:shadow-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/70 bg-white/55 px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm shadow-zinc-900/5 backdrop-blur-xl transition-colors hover:bg-white/80 dark:border-white/10 dark:bg-white/[0.08] dark:text-zinc-200 dark:hover:bg-white/[0.14];
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-orange-100/90 bg-[#fffaf3]/60 px-4.5 py-2 text-sm font-medium text-stone-700 shadow-sm shadow-orange-900/5 backdrop-blur-xl transition-all duration-200 ease-out hover:scale-[1.03] hover:bg-[#fffaf3]/90 active:scale-95 dark:border-white/10 dark:bg-orange-50/[0.08] dark:text-stone-200 dark:hover:bg-orange-50/[0.14];
   }
 
   .chip {
-    @apply inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium backdrop-blur transition-colors;
+    @apply inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium backdrop-blur transition-all duration-200 ease-out active:scale-95;
   }
 
   .chip-glass {
-    @apply border-white/70 bg-white/50 text-zinc-600 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-400;
+    @apply border-orange-100/90 bg-[#fffaf3]/60 text-stone-600 dark:border-white/10 dark:bg-orange-50/[0.06] dark:text-stone-400;
   }
 
   .badge {
@@ -104,9 +105,13 @@ input[type="color"].color-wheel::-moz-color-swatch {
   border-radius: 9999px;
 }
 
-/* Slightly dim OSM tiles in dark mode so the map doesn't glare */
+/* Give the tiles a gentle warm cast so the map sits in the theme,
+   and dim them in dark mode so they don't glare */
+.leaflet-tile {
+  filter: sepia(0.12) saturate(1.05);
+}
 @media (prefers-color-scheme: dark) {
   .leaflet-tile {
-    filter: brightness(0.85) contrast(0.95) saturate(0.85);
+    filter: sepia(0.15) brightness(0.82) contrast(0.95) saturate(0.85);
   }
 }

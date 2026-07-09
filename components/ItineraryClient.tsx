@@ -80,7 +80,7 @@ export default function ItineraryClient() {
         <div>
           <h1 className="text-xl font-bold">Itinerary</h1>
           <button
-            className="text-left text-xs text-zinc-500 underline-offset-2 hover:underline"
+            className="text-left text-xs text-stone-500 underline-offset-2 hover:underline"
             onClick={() => setTripSettingsOpen(true)}
             title="Edit trip dates and home base"
           >
@@ -101,12 +101,12 @@ export default function ItineraryClient() {
         </button>
       </header>
 
-      {loading && <p className="py-8 text-center text-sm text-zinc-500">Loading…</p>}
+      {loading && <p className="py-8 text-center text-sm text-stone-500">Loading…</p>}
       {error && (
         <p className="py-8 text-center text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
       {!loading && !error && (days ?? []).length === 0 && (
-        <div className="card py-10 text-center text-sm text-zinc-500">
+        <div className="card py-10 text-center text-sm text-stone-500">
           No days yet — add the dates you want to plan (or keep free).
         </div>
       )}
@@ -115,7 +115,7 @@ export default function ItineraryClient() {
         {(days ?? []).map((day) => (
           <article
             key={day.id}
-            className="card cursor-pointer space-y-2 p-3 transition-colors hover:border-rose-300 dark:hover:border-rose-700"
+            className="card cursor-pointer space-y-2 p-3 transition-colors hover:border-orange-300 dark:hover:border-orange-500/40"
             onClick={() => {
               setEditing(day);
               setFormOpen(true);
@@ -140,11 +140,11 @@ export default function ItineraryClient() {
               </div>
             )}
             {day.notes ? (
-              <p className="whitespace-pre-wrap text-sm text-zinc-600 dark:text-zinc-300">
+              <p className="whitespace-pre-wrap text-sm text-stone-600 dark:text-stone-300">
                 {day.notes}
               </p>
             ) : (
-              <p className="text-xs text-zinc-400">No notes yet — tap to plan.</p>
+              <p className="text-xs text-stone-400">No notes yet — tap to plan.</p>
             )}
           </article>
         ))}
@@ -256,7 +256,7 @@ function TripSettingsForm({
             onChange={(e) => setHomeBase(e.target.value)}
             placeholder="e.g. Shinjuku, Hotel Gracery, Airbnb in Chiba…"
           />
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-stone-400">
             Where you&apos;re staying — shown on the itinerary header.
           </p>
         </div>
@@ -354,8 +354,8 @@ function DayForm({
                   onClick={() => setDayType(t)}
                   className={`chip flex-1 border ${
                     dayType === t
-                      ? "border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-500/10 dark:text-rose-300"
-                      : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
+                      ? "border-orange-400/70 bg-gradient-to-br from-orange-500/15 to-rose-500/15 text-rose-600 dark:border-orange-400/40 dark:text-rose-300"
+                      : "border-stone-300 text-stone-600 dark:border-stone-700 dark:text-stone-400"
                   }`}
                 >
                   {t === "free" ? "Free" : "Planned"}
@@ -368,7 +368,7 @@ function DayForm({
         <div>
           <span className="label">Places for this day</span>
           {places.length === 0 ? (
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-stone-500">
               No places yet — add some on the Places tab.
             </p>
           ) : (
@@ -380,8 +380,8 @@ function DayForm({
                   onClick={() => togglePlace(p.id)}
                   className={`chip border ${
                     placeIds.includes(p.id)
-                      ? "border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-500/10 dark:text-rose-300"
-                      : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
+                      ? "border-orange-400/70 bg-gradient-to-br from-orange-500/15 to-rose-500/15 text-rose-600 dark:border-orange-400/40 dark:text-rose-300"
+                      : "border-stone-300 text-stone-600 dark:border-stone-700 dark:text-stone-400"
                   }`}
                 >
                   {p.name}

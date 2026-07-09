@@ -61,7 +61,7 @@ export default function MapView({ places, selectedId, onSelect, onMapClick }: Pr
         radius: selected ? 11 : 8,
         color: "#ffffff",
         weight: 2,
-        fillColor: selected ? "#9f1239" : "#e11d48",
+        fillColor: selected ? "#c2410c" : "#f97316",
         fillOpacity: 1,
       }).addTo(layer);
       marker.bindTooltip(place.name, { direction: "top", offset: [0, -10] });
@@ -88,7 +88,7 @@ export default function MapView({ places, selectedId, onSelect, onMapClick }: Pr
   return (
     <div
       ref={containerRef}
-      className={`z-0 h-64 w-full rounded-xl border border-zinc-200 dark:border-zinc-800 md:h-80 lg:h-full lg:min-h-96 ${
+      className={`z-0 h-64 w-full rounded-3xl border border-orange-100/80 shadow-lg shadow-orange-900/5 dark:border-white/10 md:h-80 lg:h-full lg:min-h-96 ${
         onMapClick ? "cursor-crosshair" : ""
       }`}
     />
