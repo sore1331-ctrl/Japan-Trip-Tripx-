@@ -55,6 +55,7 @@ export interface Member {
   id: string;
   trip_id: string;
   name: string;
+  user_id?: string | null; // linked account, null for guests
 }
 
 export interface Trip {

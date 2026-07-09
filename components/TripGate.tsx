@@ -3,22 +3,177 @@
 import { useState } from "react";
 import { apiMutateJson, useApi } from "@/lib/hooks";
 import { useTrip } from "@/components/TripProvider";
+import type { AuthSession, AuthUser } from "@/lib/authClient";
 import type { Trip } from "@/lib/types";
 
-/** Shows the create/join screen until a trip is selected, then renders
- *  the app (keyed by trip so everything refetches on switch). */
+interface AuthResponse {
+  session: AuthSession | null;
+  user: AuthUser | null;
+  needsConfirmation?: boolean;
+}
+
+/** Sign in (or continue as guest), pick a trip, then render the app —
+ *  keyed by trip so everything refetches on switch. */
 export default function TripGate({ children }: { children: React.ReactNode }) {
-  const { tripId, ready } = useTrip();
+  const { tripId, ready, account, guest } = useTrip();
   if (!ready) return null;
+  if (!account && !guest) return <AuthScreen />;
   if (!tripId) return <TripPicker />;
   return <div key={tripId}>{children}</div>;
 }
 
+function AuthScreen() {
+  const { signIn, continueAsGuest } = useTrip();
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      if (mode === "signup") {
+        const res = await apiMutateJson<AuthResponse>("/api/auth/signup", "POST", {
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        });
+        if (res.session && res.user) {
+          signIn(res.session, res.user);
+        } else {
+          setNotice(
+            "Almost there — confirm your email from your inbox, then sign in."
+          );
+          setMode("login");
+        }
+      } else {
+        const res = await apiMutateJson<AuthResponse>("/api/auth/login", "POST", {
+          email: email.trim(),
+          password,
+        });
+        if (res.session && res.user) signIn(res.session, res.user);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const canSubmit =
+    email.trim() &&
+    password.length >= (mode === "signup" ? 8 : 1) &&
+    (mode === "login" || name.trim());
+
+  return (
+    <div className="mx-auto max-w-md space-y-4 pt-6">
+      <header className="space-y-1 text-center">
+        <p className="text-4xl" aria-hidden>🧳</p>
+        <h1 className="text-2xl font-bold">Trip Companion</h1>
+        <p className="text-sm text-stone-500">
+          Plan together — wishlist, places, itinerary and budget in one place.
+        </p>
+      </header>
+
+      <div className="card space-y-3">
+        <div className="flex gap-2">
+          {(["login", "signup"] as const).map((m) => (
+            <button
+              key={m}
+              className={`chip flex-1 border ${
+                mode === m
+                  ? "border-orange-400/60 bg-gradient-to-br from-orange-500 to-rose-500 text-white shadow-md shadow-orange-500/25"
+                  : "chip-glass"
+              }`}
+              onClick={() => setMode(m)}
+            >
+              {m === "login" ? "Sign in" : "Create account"}
+            </button>
+          ))}
+        </div>
+
+        {mode === "signup" && (
+          <div>
+            <label className="label" htmlFor="auth-name">Your name</label>
+            <input
+              id="auth-name"
+              className="input"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Kacper"
+            />
+          </div>
+        )}
+        <div>
+          <label className="label" htmlFor="auth-email">Email</label>
+          <input
+            id="auth-email"
+            className="input"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="auth-password">
+            Password{mode === "signup" ? " (8+ characters)" : ""}
+          </label>
+          <input
+            id="auth-password"
+            className="input"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && canSubmit) submit();
+            }}
+          />
+        </div>
+
+        {notice && (
+          <p className="text-sm text-green-700 dark:text-green-400">{notice}</p>
+        )}
+        {error && (
+          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        )}
+
+        <button
+          className="btn-primary w-full"
+          disabled={busy || !canSubmit}
+          onClick={submit}
+        >
+          {busy ? "One moment…" : mode === "login" ? "Sign in" : "Create account"}
+        </button>
+      </div>
+
+      <p className="text-center text-sm text-stone-500">
+        Just tagging along?{" "}
+        <button
+          className="underline decoration-rose-400 underline-offset-2"
+          onClick={continueAsGuest}
+        >
+          Continue as guest
+        </button>{" "}
+        <span className="text-stone-400">(join trips with a code)</span>
+      </p>
+    </div>
+  );
+}
+
 function TripPicker() {
-  const { memberName, setMemberName, selectTrip } = useTrip();
+  const { memberName, setMemberName, selectTrip, account, guest, signOut } =
+    useTrip();
   const { data: trips } = useApi<Trip[]>("/api/trips");
 
-  const [name, setName] = useState(memberName);
+  const [name, setName] = useState(memberName || account?.name || "");
   const [newTripName, setNewTripName] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -50,7 +205,16 @@ function TripPicker() {
         <p className="text-4xl" aria-hidden>🧳</p>
         <h1 className="text-2xl font-bold">Trip Companion</h1>
         <p className="text-sm text-stone-500">
-          Plan together — wishlist, places, itinerary and budget in one place.
+          {account
+            ? `Signed in as ${account.email}`
+            : "Browsing as guest — join trips with a code"}
+          {" · "}
+          <button
+            className="underline decoration-rose-400 underline-offset-2"
+            onClick={signOut}
+          >
+            {account ? "sign out" : "sign in instead"}
+          </button>
         </p>
       </header>
 
@@ -62,7 +226,7 @@ function TripPicker() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Kacper"
-          autoFocus={!memberName}
+          autoFocus={!name}
         />
       </div>
 
@@ -95,6 +259,13 @@ function TripPicker() {
             </button>
           ))}
         </div>
+      )}
+
+      {guest && (
+        <p className="text-center text-xs text-stone-400">
+          Trips you join as a guest live on this device only — create an
+          account to see them anywhere.
+        </p>
       )}
 
       <div className="card space-y-2">

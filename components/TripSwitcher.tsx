@@ -7,7 +7,8 @@ import { useTrip } from "@/components/TripProvider";
 import type { Trip } from "@/lib/types";
 
 export default function TripSwitcher({ onClose }: { onClose: () => void }) {
-  const { tripId, memberName, selectTrip, leaveTrip } = useTrip();
+  const { tripId, memberName, selectTrip, leaveTrip, account, signOut } =
+    useTrip();
   const { data: trips } = useApi<Trip[]>("/api/trips");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -112,6 +113,37 @@ export default function TripSwitcher({ onClose }: { onClose: () => void }) {
         >
           + Start or join another trip
         </button>
+
+        <p className="text-center text-xs text-stone-400">
+          {account ? (
+            <>
+              Signed in as {account.email} ·{" "}
+              <button
+                className="underline"
+                onClick={() => {
+                  signOut();
+                  onClose();
+                }}
+              >
+                sign out
+              </button>
+            </>
+          ) : (
+            <>
+              Browsing as guest ·{" "}
+              <button
+                className="underline"
+                onClick={() => {
+                  signOut();
+                  onClose();
+                }}
+              >
+                create an account
+              </button>{" "}
+              to keep your trips on every device
+            </>
+          )}
+        </p>
       </div>
     </Modal>
   );

@@ -8,7 +8,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   const supabase = supabaseServer();
   const { data, error } = await supabase
     .from("trips")
-    .select("*, members(id, trip_id, name)")
+    .select("*, members(id, trip_id, name, user_id)")
     .eq("id", id)
     .single();
   if (error) return Response.json({ error: error.message }, { status: 500 });

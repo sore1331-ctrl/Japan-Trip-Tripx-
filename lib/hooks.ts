@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { authHeaders } from "@/lib/authClient";
 
 export function useApi<T>(url: string) {
   const [data, setData] = useState<T | null>(null);
@@ -9,7 +10,7 @@ export function useApi<T>(url: string) {
 
   const refetch = useCallback(async () => {
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { headers: await authHeaders() });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         throw new Error(body?.error ?? `Request failed (${res.status})`);
@@ -53,7 +54,10 @@ export async function apiMutateJson<T>(
 ): Promise<T> {
   const res = await fetch(url, {
     method,
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    headers: {
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(await authHeaders()),
+    },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => null);
