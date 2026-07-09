@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const TABS = [
   { href: "/", label: "Wishlist", icon: "🎯" },
@@ -36,6 +37,7 @@ export default function Nav() {
             </Link>
           );
         })}
+        <ThemeToggle />
       </div>
     </nav>
   );

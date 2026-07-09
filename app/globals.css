@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Manual theme toggle: dark styles key off a .dark class on <html>
+   (set before paint by the inline script in layout.tsx) instead of
+   the OS setting alone, so the in-app switch can override it. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+
 /* ============================================================
    Warm liquid glass theme
    A sunset-toned ambient colour field behind everything; panels
@@ -21,14 +33,12 @@ body::before {
     radial-gradient(30rem 26rem at 72% 55%, rgb(236 72 153 / 0.08), transparent 70%);
 }
 
-@media (prefers-color-scheme: dark) {
-  body::before {
-    background:
-      radial-gradient(44rem 32rem at 10% 5%, rgb(251 146 60 / 0.13), transparent 70%),
-      radial-gradient(48rem 34rem at 90% 15%, rgb(244 63 94 / 0.12), transparent 70%),
-      radial-gradient(52rem 38rem at 45% 108%, rgb(251 191 36 / 0.09), transparent 70%),
-      radial-gradient(30rem 26rem at 72% 55%, rgb(236 72 153 / 0.07), transparent 70%);
-  }
+:root.dark body::before {
+  background:
+    radial-gradient(44rem 32rem at 10% 5%, rgb(251 146 60 / 0.13), transparent 70%),
+    radial-gradient(48rem 34rem at 90% 15%, rgb(244 63 94 / 0.12), transparent 70%),
+    radial-gradient(52rem 38rem at 45% 108%, rgb(251 191 36 / 0.09), transparent 70%),
+    radial-gradient(30rem 26rem at 72% 55%, rgb(236 72 153 / 0.07), transparent 70%);
 }
 
 /* Component classes live in the components layer so plain utility
@@ -78,10 +88,8 @@ body::before {
   color: color-mix(in srgb, var(--cat) 62%, black);
 }
 
-@media (prefers-color-scheme: dark) {
-  .badge-custom {
-    color: color-mix(in srgb, var(--cat) 78%, white);
-  }
+:root.dark .badge-custom {
+  color: color-mix(in srgb, var(--cat) 78%, white);
 }
 
 /* Native colour-wheel input rendered as a round swatch */
@@ -110,8 +118,6 @@ input[type="color"].color-wheel::-moz-color-swatch {
 .leaflet-tile {
   filter: sepia(0.12) saturate(1.05);
 }
-@media (prefers-color-scheme: dark) {
-  .leaflet-tile {
-    filter: sepia(0.15) brightness(0.82) contrast(0.95) saturate(0.85);
-  }
+:root.dark .leaflet-tile {
+  filter: sepia(0.15) brightness(0.82) contrast(0.95) saturate(0.85);
 }
