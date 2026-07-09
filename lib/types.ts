@@ -17,6 +17,7 @@ export interface Place {
   hours_text: string | null;
   latitude: number | null;
   longitude: number | null;
+  photo_url: string | null;
   created_at: string;
 }
 
@@ -57,6 +58,7 @@ export interface Settings {
   trip_start: string | null; // ISO date
   trip_end: string | null; // ISO date
   based_in: string | null; // where you're staying, e.g. a city or hotel area
+  cover_url: string | null; // trip cover photo shown on the itinerary
 }
 
 export interface Fx {

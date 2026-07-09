@@ -24,6 +24,7 @@ interface PlaceDraft {
   hours_text: string;
   latitude: string;
   longitude: string;
+  photo_url: string;
 }
 
 const EMPTY_DRAFT: PlaceDraft = {
@@ -34,6 +35,7 @@ const EMPTY_DRAFT: PlaceDraft = {
   hours_text: "",
   latitude: "",
   longitude: "",
+  photo_url: "",
 };
 
 function formatDay(iso: string): string {
@@ -123,6 +125,18 @@ export default function PlacesClient() {
           }
         : d
     );
+    // Best-effort cover photo from Wikipedia; only fills an empty field
+    fetch(`/api/geo/photo?q=${encodeURIComponent(s.name)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { url?: string | null } | null) => {
+        if (data?.url)
+          setDraft((d) =>
+            d && d.name === s.name && !d.photo_url
+              ? { ...d, photo_url: data.url! }
+              : d
+          );
+      })
+      .catch(() => {});
   }
 
   const categoryColorByName = useMemo(() => {
@@ -172,6 +186,7 @@ export default function PlacesClient() {
       hours_text: place.hours_text ?? "",
       latitude: place.latitude?.toString() ?? "",
       longitude: place.longitude?.toString() ?? "",
+      photo_url: place.photo_url ?? "",
     });
     setFormError(null);
   }
@@ -190,6 +205,7 @@ export default function PlacesClient() {
       hours_text: draft.hours_text.trim() || null,
       latitude: draft.latitude ? parseFloat(draft.latitude) : null,
       longitude: draft.longitude ? parseFloat(draft.longitude) : null,
+      photo_url: draft.photo_url.trim() || null,
     };
     try {
       if (draft.id) {
@@ -271,6 +287,20 @@ export default function PlacesClient() {
               {error}
             </p>
           )}
+          {!loading && !error && (places ?? []).length === 0 && (
+            <div className="card space-y-3 py-8 text-center">
+              <p className="text-3xl" aria-hidden>📍</p>
+              <h2 className="text-base font-semibold">No places yet</h2>
+              <p className="mx-auto max-w-xs text-sm text-stone-500">
+                Tap <strong>+ Add</strong> and start typing a name — e.g.
+                &ldquo;teamLab&rdquo; — and we&apos;ll find it, pin it on the map
+                and grab a photo for you.
+              </p>
+              <button className="btn-primary mx-auto" onClick={openAdd}>
+                + Add your first place
+              </button>
+            </div>
+          )}
           {(places ?? []).map((place) => {
             const selected = place.id === selectedId;
             const tagged = itemsByPlace.get(place.id) ?? [];
@@ -283,6 +313,15 @@ export default function PlacesClient() {
                 }`}
                 onClick={() => setSelectedId(selected ? null : place.id)}
               >
+                {place.photo_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={place.photo_url}
+                    alt={place.name}
+                    loading="lazy"
+                    className="mb-2 h-28 w-full rounded-2xl object-cover"
+                  />
+                )}
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="font-medium leading-snug">{place.name}</h3>
@@ -496,6 +535,25 @@ export default function PlacesClient() {
                 onChange={(e) => setDraft({ ...draft, hours_text: e.target.value })}
                 placeholder="e.g. Daily 10:00-20:00"
               />
+            </div>
+            <div>
+              <label className="label" htmlFor="place-photo">Photo URL</label>
+              <input
+                id="place-photo"
+                className="input"
+                type="url"
+                value={draft.photo_url}
+                onChange={(e) => setDraft({ ...draft, photo_url: e.target.value })}
+                placeholder="Auto-filled from suggestions, or paste any image link"
+              />
+              {draft.photo_url.trim() && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={draft.photo_url.trim()}
+                  alt="Preview"
+                  className="mt-2 h-24 w-full rounded-2xl object-cover"
+                />
+              )}
             </div>
             <div>
               <span className="label">Location</span>

@@ -18,6 +18,7 @@ const ALLOWED_KEYS = [
   "trip_start",
   "trip_end",
   "based_in",
+  "cover_url",
 ] as const;
 
 export async function PATCH(req: NextRequest) {

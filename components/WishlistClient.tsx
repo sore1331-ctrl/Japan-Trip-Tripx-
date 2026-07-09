@@ -7,7 +7,8 @@ import ItemForm, { ItemPayload } from "@/components/ItemForm";
 import CategoryManager from "@/components/CategoryManager";
 import { apiMutate, useApi } from "@/lib/hooks";
 import { formatGBP, formatJPY } from "@/lib/format";
-import { Category, Fx, Item, Place, Status } from "@/lib/types";
+import { Category, Fx, Item, Place, Settings, Status } from "@/lib/types";
+import { tripCountdown } from "@/lib/trip";
 import { categoryBadge, categoryBadgeStyle, STATUS_LABELS, STATUS_STYLES } from "@/lib/ui";
 
 type GroupBy = "none" | "category" | "status";
@@ -21,7 +22,9 @@ export default function WishlistClient() {
     refetch: refetchCategories,
   } = useApi<Category[]>("/api/categories");
   const { data: fx } = useApi<Fx>("/api/fx");
+  const { data: settings } = useApi<Settings>("/api/settings");
   const rate = fx?.rate ?? null;
+  const countdown = tripCountdown(settings?.trip_start, settings?.trip_end);
 
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
@@ -138,7 +141,14 @@ export default function WishlistClient() {
     <div className="space-y-4">
       <header className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold">Wishlist</h1>
+          <h1 className="flex items-center gap-2 text-xl font-bold">
+            Wishlist
+            {countdown && (
+              <span className="rounded-full bg-gradient-to-br from-orange-500/15 to-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-300">
+                {countdown}
+              </span>
+            )}
+          </h1>
           <p className="text-xs text-stone-500">
             {items ? `${items.length} entries` : "…"}
             {fx && (
@@ -241,11 +251,51 @@ export default function WishlistClient() {
         <p className="py-8 text-center text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
       {!loading && !error && filtered.length === 0 && (
-        <div className="card py-10 text-center text-sm text-stone-500">
-          {items?.length
-            ? "Nothing matches these filters."
-            : "Empty so far — tap “+ Add” for anything you want to buy, see, do or eat."}
-        </div>
+        items?.length ? (
+          <div className="card py-10 text-center text-sm text-stone-500">
+            Nothing matches these filters.
+          </div>
+        ) : (
+          <div className="card space-y-4 py-8 text-center">
+            <p className="text-3xl" aria-hidden>🎯</p>
+            <h2 className="text-base font-semibold">Start your wishlist</h2>
+            <ol className="mx-auto max-w-sm space-y-2 text-left text-sm text-stone-600 dark:text-stone-300">
+              <li>
+                <strong>1.</strong>{" "}
+                {(categories ?? []).length > 0 ? (
+                  <>Categories ready ✓</>
+                ) : (
+                  <button
+                    className="underline decoration-rose-400 underline-offset-2"
+                    onClick={() => setManagingCategories(true)}
+                  >
+                    Create a couple of categories
+                  </button>
+                )}{" "}
+                <span className="text-stone-400">
+                  (e.g. Sightseeing, Food, Shopping)
+                </span>
+              </li>
+              <li>
+                <strong>2.</strong> Add anything you want to buy, see, do or
+                eat — with a target price if it costs money.
+              </li>
+              <li>
+                <strong>3.</strong> Tag entries to places so they pop up on the
+                map and itinerary.
+              </li>
+            </ol>
+            <button
+              className="btn-primary mx-auto"
+              onClick={() => {
+                setEditing(null);
+                setFormOpen(true);
+              }}
+            >
+              + Add your first wish
+            </button>
+          </div>
+        )
       )}
 
       {groups.map((group) => (

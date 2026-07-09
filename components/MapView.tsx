@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Place } from "@/lib/types";
 
+export interface MapPin {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** Short text drawn inside the pin, e.g. the stop number for a day */
+  label?: string;
+  color?: string;
+}
+
 interface Props {
   places: Place[];
+  /** When set, overrides places as the markers to draw (numbered/coloured). */
+  pins?: MapPin[] | null;
   selectedId?: string | null;
   onSelect?: (id: string) => void;
   /** When set, tapping the map reports coordinates (used to place new pins). */
@@ -15,7 +27,13 @@ interface Props {
 
 const TOKYO_CENTER: L.LatLngExpression = [35.69, 139.73];
 
-export default function MapView({ places, selectedId, onSelect, onMapClick }: Props) {
+export default function MapView({
+  places,
+  pins,
+  selectedId,
+  onSelect,
+  onMapClick,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
@@ -47,6 +65,20 @@ export default function MapView({ places, selectedId, onSelect, onMapClick }: Pr
     };
   }, []);
 
+  const effectivePins: MapPin[] = useMemo(
+    () =>
+      pins ??
+      places
+        .filter((p) => p.latitude != null && p.longitude != null)
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          latitude: p.latitude!,
+          longitude: p.longitude!,
+        })),
+    [pins, places]
+  );
+
   useEffect(() => {
     const map = mapRef.current;
     const layer = markersRef.current;
@@ -54,36 +86,47 @@ export default function MapView({ places, selectedId, onSelect, onMapClick }: Pr
     layer.clearLayers();
 
     const points: L.LatLngExpression[] = [];
-    for (const place of places) {
-      if (place.latitude == null || place.longitude == null) continue;
-      const selected = place.id === selectedId;
-      const marker = L.circleMarker([place.latitude, place.longitude], {
-        radius: selected ? 11 : 8,
-        color: "#ffffff",
-        weight: 2,
-        fillColor: selected ? "#c2410c" : "#f97316",
-        fillOpacity: 1,
-      }).addTo(layer);
-      marker.bindTooltip(place.name, { direction: "top", offset: [0, -10] });
-      marker.on("click", () => onSelectRef.current?.(place.id));
-      points.push([place.latitude, place.longitude]);
+    for (const pin of effectivePins) {
+      const selected = pin.id === selectedId;
+      const color = pin.color ?? (selected ? "#c2410c" : "#f97316");
+      let marker: L.Marker | L.CircleMarker;
+      if (pin.label) {
+        const size = selected ? 26 : 22;
+        marker = L.marker([pin.latitude, pin.longitude], {
+          icon: L.divIcon({
+            className: "",
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+            html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:2px solid #fff;box-shadow:0 1px 4px rgb(0 0 0 / .35);color:#fff;font:600 11px/1 system-ui;display:flex;align-items:center;justify-content:center;">${pin.label}</div>`,
+          }),
+        }).addTo(layer);
+      } else {
+        marker = L.circleMarker([pin.latitude, pin.longitude], {
+          radius: selected ? 11 : 8,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 1,
+        }).addTo(layer);
+      }
+      marker.bindTooltip(pin.name, { direction: "top", offset: [0, -10] });
+      marker.on("click", () => onSelectRef.current?.(pin.id));
+      points.push([pin.latitude, pin.longitude]);
     }
 
     if (points.length > 0 && !didFitRef.current) {
       map.fitBounds(L.latLngBounds(points).pad(0.25));
       didFitRef.current = true;
     }
-  }, [places, selectedId]);
+  }, [effectivePins, selectedId]);
 
-  // Pan to the selected place
+  // Pan to the selected pin
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selectedId) return;
-    const place = places.find((p) => p.id === selectedId);
-    if (place && place.latitude != null && place.longitude != null) {
-      map.panTo([place.latitude, place.longitude]);
-    }
-  }, [selectedId, places]);
+    const pin = effectivePins.find((p) => p.id === selectedId);
+    if (pin) map.panTo([pin.latitude, pin.longitude]);
+  }, [selectedId, effectivePins]);
 
   return (
     <div

@@ -1,9 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
 import Modal from "@/components/Modal";
+import type { MapPin } from "@/components/MapView";
 import { apiMutate, useApi } from "@/lib/hooks";
+import { dayColor, haversineKm, hopLabel } from "@/lib/geo";
+import { tripCountdown } from "@/lib/trip";
 import { DayType, ItineraryDay, Place, Settings } from "@/lib/types";
+
+const MapView = dynamic(() => import("@/components/MapView"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-64 w-full animate-pulse rounded-3xl bg-stone-200 dark:bg-stone-800 md:h-80 lg:h-full lg:min-h-96" />
+  ),
+});
 
 function formatDayLong(iso: string): string {
   return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {
@@ -38,15 +50,21 @@ export default function ItineraryClient() {
   const [editing, setEditing] = useState<ItineraryDay | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [tripSettingsOpen, setTripSettingsOpen] = useState(false);
+  const [selectedDayId, setSelectedDayId] = useState<string | null>(null);
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  // Active drag: which place is being moved and from which day
+  const dragRef = useRef<{ placeId: string; fromDayId: string } | null>(null);
+  const [dragging, setDragging] = useState(false);
 
-  const placeName = useMemo(() => {
-    const map = new Map<string, string>();
-    places?.forEach((p) => map.set(p.id, p.name));
+  const placeById = useMemo(() => {
+    const map = new Map<string, Place>();
+    places?.forEach((p) => map.set(p.id, p));
     return map;
   }, [places]);
 
   const tripStart = settings?.trip_start ?? null;
   const tripEnd = settings?.trip_end ?? null;
+  const countdown = tripCountdown(tripStart, tripEnd);
 
   // First date in the trip window without an itinerary entry yet,
   // used to pre-fill the date picker for new days.
@@ -74,19 +92,113 @@ export default function ItineraryClient() {
     return parts.join(" · ");
   }, [tripStart, tripEnd, settings?.based_in]);
 
+  // Numbered, day-coloured pins: selected day only, or every day at once
+  const pins: MapPin[] = useMemo(() => {
+    const source = (days ?? []).filter(
+      (d) => !selectedDayId || d.id === selectedDayId
+    );
+    const result: MapPin[] = [];
+    for (const day of source) {
+      const idx = (days ?? []).findIndex((d) => d.id === day.id);
+      day.place_ids.forEach((pid, i) => {
+        const p = placeById.get(pid);
+        if (!p || p.latitude == null || p.longitude == null) return;
+        result.push({
+          id: `${day.id}:${pid}`,
+          name: `${p.name} — ${formatShort(day.date)}`,
+          latitude: p.latitude,
+          longitude: p.longitude,
+          label: String(i + 1),
+          color: dayColor(idx),
+        });
+      });
+    }
+    return result;
+  }, [days, placeById, selectedDayId]);
+
+  async function moveStop(
+    fromDay: ItineraryDay,
+    toDay: ItineraryDay,
+    placeId: string,
+    toIndex: number
+  ) {
+    if (fromDay.id === toDay.id) {
+      const ids = fromDay.place_ids.filter((p) => p !== placeId);
+      const fromIndex = fromDay.place_ids.indexOf(placeId);
+      // Dropping below the original slot: account for the removal shift
+      const insertAt = Math.max(
+        0,
+        Math.min(toIndex > fromIndex ? toIndex - 1 : toIndex, ids.length)
+      );
+      ids.splice(insertAt, 0, placeId);
+      await apiMutate(`/api/days/${fromDay.id}`, "PATCH", { place_ids: ids });
+    } else {
+      if (toDay.place_ids.includes(placeId)) return;
+      const fromIds = fromDay.place_ids.filter((p) => p !== placeId);
+      const toIds = [...toDay.place_ids];
+      toIds.splice(Math.min(toIndex, toIds.length), 0, placeId);
+      await apiMutate(`/api/days/${fromDay.id}`, "PATCH", { place_ids: fromIds });
+      await apiMutate(`/api/days/${toDay.id}`, "PATCH", { place_ids: toIds });
+    }
+    refetch();
+  }
+
+  async function nudgeStop(day: ItineraryDay, index: number, delta: -1 | 1) {
+    const target = index + delta;
+    if (target < 0 || target >= day.place_ids.length) return;
+    const ids = [...day.place_ids];
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    await apiMutate(`/api/days/${day.id}`, "PATCH", { place_ids: ids });
+    refetch();
+  }
+
+  function handleDrop(toDay: ItineraryDay, toIndex: number) {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setDragging(false);
+    if (!drag) return;
+    const fromDay = (days ?? []).find((d) => d.id === drag.fromDayId);
+    if (fromDay) moveStop(fromDay, toDay, drag.placeId, toIndex);
+  }
+
+  const hasDays = !loading && !error && (days ?? []).length > 0;
+
   return (
     <div className="space-y-4">
+      {/* Cover photo hero */}
+      {settings?.cover_url && (
+        <div className="relative -mx-4 -mt-4 h-40 overflow-hidden md:mx-0 md:mt-0 md:h-52 md:rounded-3xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={settings.cover_url}
+            alt="Trip cover"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+          {countdown && (
+            <span className="absolute bottom-3 left-4 rounded-full bg-white/20 px-3 py-1 text-sm font-semibold text-white shadow backdrop-blur-md">
+              {countdown}
+            </span>
+          )}
+        </div>
+      )}
+
       <header className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold">Itinerary</h1>
+          <h1 className="flex items-center gap-2 text-xl font-bold">
+            Itinerary
+            {countdown && !settings?.cover_url && (
+              <span className="rounded-full bg-gradient-to-br from-orange-500/15 to-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-300">
+                {countdown}
+              </span>
+            )}
+          </h1>
           <button
             className="text-left text-xs text-stone-500 underline-offset-2 hover:underline"
             onClick={() => setTripSettingsOpen(true)}
-            title="Edit trip dates and home base"
+            title="Edit trip dates, home base and cover photo"
           >
-            {settings
-              ? tripSummary || "Set your trip dates & home base"
-              : "…"}
+            {settings ? tripSummary || "Set your trip dates & home base" : "…"}
             <span className="ml-1" aria-hidden>✎</span>
           </button>
         </div>
@@ -105,50 +217,250 @@ export default function ItineraryClient() {
       {error && (
         <p className="py-8 text-center text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
-      {!loading && !error && (days ?? []).length === 0 && (
-        <div className="card py-10 text-center text-sm text-stone-500">
-          No days yet — add the dates you want to plan (or keep free).
-        </div>
-      )}
 
-      <div className="grid gap-3 md:grid-cols-2">
-        {(days ?? []).map((day) => (
-          <article
-            key={day.id}
-            className="card cursor-pointer space-y-2 p-3 transition-colors hover:border-orange-300 dark:hover:border-orange-500/40"
+      {/* Guided empty state */}
+      {!loading && !error && (days ?? []).length === 0 && (
+        <div className="card space-y-4 py-8 text-center">
+          <p className="text-3xl" aria-hidden>🗺️</p>
+          <h2 className="text-base font-semibold">Let&apos;s plan this trip</h2>
+          <ol className="mx-auto max-w-sm space-y-2 text-left text-sm text-stone-600 dark:text-stone-300">
+            <li>
+              <strong>1.</strong>{" "}
+              {tripStart ? (
+                <>Trip dates are set ✓</>
+              ) : (
+                <button
+                  className="underline decoration-rose-400 underline-offset-2"
+                  onClick={() => setTripSettingsOpen(true)}
+                >
+                  Set your trip dates &amp; where you&apos;re based
+                </button>
+              )}
+            </li>
+            <li>
+              <strong>2.</strong>{" "}
+              {(places ?? []).length > 0 ? (
+                <>You have {places!.length} places saved ✓</>
+              ) : (
+                <Link
+                  href="/places"
+                  className="underline decoration-rose-400 underline-offset-2"
+                >
+                  Save a few places you want to visit
+                </Link>
+              )}
+            </li>
+            <li>
+              <strong>3.</strong> Add your first day and attach places to it.
+            </li>
+          </ol>
+          <button
+            className="btn-primary mx-auto"
             onClick={() => {
-              setEditing(day);
+              setEditing(null);
               setFormOpen(true);
             }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-medium">{formatDayLong(day.date)}</h3>
-              <span className={`badge shrink-0 ${DAY_TYPE_STYLES[day.day_type]}`}>
-                {day.day_type === "free" ? "free day" : "planned"}
-              </span>
-            </div>
-            {day.place_ids.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {day.place_ids.map((pid) => (
+            + Add your first day
+          </button>
+        </div>
+      )}
+
+      {hasDays && (
+        <div className="lg:grid lg:grid-cols-[4fr_6fr] lg:items-start lg:gap-4">
+          {/* Split map with numbered, day-coloured pins */}
+          <div className="lg:sticky lg:top-20">
+            <MapView
+              places={places ?? []}
+              pins={pins}
+              selectedId={selectedPlaceId}
+              onSelect={(id) =>
+                setSelectedPlaceId(id === selectedPlaceId ? null : id)
+              }
+            />
+            {selectedDayId && (
+              <button
+                className="mt-2 text-xs font-medium text-rose-600 underline dark:text-rose-400"
+                onClick={() => setSelectedDayId(null)}
+              >
+                Show every day on the map
+              </button>
+            )}
+          </div>
+
+          {/* Timeline */}
+          <div className="relative mt-4 space-y-4 pl-6 lg:mt-0">
+            <span
+              className="absolute bottom-4 left-[7px] top-4 w-0.5 rounded-full bg-gradient-to-b from-orange-300/70 via-rose-300/60 to-amber-300/70 dark:from-orange-500/30 dark:via-rose-500/25 dark:to-amber-500/30"
+              aria-hidden
+            />
+            {(days ?? []).map((day, dayIdx) => {
+              const color = dayColor(dayIdx);
+              const selected = day.id === selectedDayId;
+              return (
+                <section key={day.id} className="relative">
                   <span
-                    key={pid}
-                    className="badge bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+                    className="absolute -left-6 top-5 h-4 w-4 rounded-full border-2 border-white shadow dark:border-stone-900"
+                    style={{ backgroundColor: color }}
+                    aria-hidden
+                  />
+                  <article
+                    className={`card space-y-2 p-3 transition-colors ${
+                      selected ? "border-orange-400 dark:border-orange-500/60" : ""
+                    } ${dragging ? "border-dashed" : ""}`}
+                    onClick={() => setSelectedDayId(selected ? null : day.id)}
+                    onDragOver={(e) => {
+                      if (dragRef.current) e.preventDefault();
+                    }}
+                    onDrop={(e) => {
+                      e.stopPropagation();
+                      handleDrop(day, day.place_ids.length);
+                    }}
                   >
-                    📍 {placeName.get(pid) ?? "…"}
-                  </span>
-                ))}
-              </div>
-            )}
-            {day.notes ? (
-              <p className="whitespace-pre-wrap text-sm text-stone-600 dark:text-stone-300">
-                {day.notes}
-              </p>
-            ) : (
-              <p className="text-xs text-stone-400">No notes yet — tap to plan.</p>
-            )}
-          </article>
-        ))}
-      </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-medium">{formatDayLong(day.date)}</h3>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className={`badge ${DAY_TYPE_STYLES[day.day_type]}`}>
+                          {day.day_type === "free" ? "free day" : "planned"}
+                        </span>
+                        <button
+                          className="rounded-full p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+                          aria-label={`Edit ${formatDayLong(day.date)}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditing(day);
+                            setFormOpen(true);
+                          }}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path
+                              d="M11.3 2.3a1.5 1.5 0 012.4 2.4l-7.9 7.9-3.1.7.7-3.1 7.9-7.9z"
+                              stroke="currentColor"
+                              strokeWidth="1.3"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+
+                    {day.place_ids.length > 0 && (
+                      <ol className="space-y-0.5">
+                        {day.place_ids.map((pid, i) => {
+                          const place = placeById.get(pid);
+                          const prev =
+                            i > 0 ? placeById.get(day.place_ids[i - 1]) : null;
+                          const hop =
+                            prev &&
+                            prev.latitude != null &&
+                            prev.longitude != null &&
+                            place?.latitude != null &&
+                            place?.longitude != null
+                              ? hopLabel(
+                                  haversineKm(
+                                    prev.latitude,
+                                    prev.longitude,
+                                    place.latitude,
+                                    place.longitude
+                                  )
+                                )
+                              : null;
+                          return (
+                            <li key={pid}>
+                              {hop && (
+                                <p className="ml-[9px] border-l-2 border-dotted border-stone-300 py-0.5 pl-4 text-[11px] text-stone-400 dark:border-stone-600">
+                                  {hop}
+                                </p>
+                              )}
+                              <div
+                                draggable
+                                onDragStart={(e) => {
+                                  dragRef.current = {
+                                    placeId: pid,
+                                    fromDayId: day.id,
+                                  };
+                                  setDragging(true);
+                                  e.dataTransfer.effectAllowed = "move";
+                                }}
+                                onDragEnd={() => {
+                                  dragRef.current = null;
+                                  setDragging(false);
+                                }}
+                                onDragOver={(e) => {
+                                  if (dragRef.current) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }
+                                }}
+                                onDrop={(e) => {
+                                  e.stopPropagation();
+                                  handleDrop(day, i);
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                                className="group flex cursor-grab items-center gap-2 rounded-xl px-1 py-1 hover:bg-orange-500/5 active:cursor-grabbing"
+                              >
+                                <span
+                                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                                  style={{ backgroundColor: color }}
+                                >
+                                  {i + 1}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-sm">
+                                  {place?.name ?? "…"}
+                                  {place?.area && (
+                                    <span className="ml-1.5 text-xs text-stone-400">
+                                      {place.area}
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="flex shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                                  <button
+                                    className="rounded-full px-1 text-stone-400 hover:text-stone-700 disabled:opacity-30 dark:hover:text-stone-200"
+                                    aria-label="Move up"
+                                    disabled={i === 0}
+                                    onClick={() => nudgeStop(day, i, -1)}
+                                  >
+                                    ▲
+                                  </button>
+                                  <button
+                                    className="rounded-full px-1 text-stone-400 hover:text-stone-700 disabled:opacity-30 dark:hover:text-stone-200"
+                                    aria-label="Move down"
+                                    disabled={i === day.place_ids.length - 1}
+                                    onClick={() => nudgeStop(day, i, 1)}
+                                  >
+                                    ▼
+                                  </button>
+                                </span>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+
+                    {day.notes ? (
+                      <p className="whitespace-pre-wrap text-sm text-stone-600 dark:text-stone-300">
+                        {day.notes}
+                      </p>
+                    ) : (
+                      day.place_ids.length === 0 && (
+                        <p className="text-xs text-stone-400">
+                          Nothing planned — tap ✎ to add places or notes
+                          {dragging ? ", or drop a stop here." : "."}
+                        </p>
+                      )
+                    )}
+                  </article>
+                </section>
+              );
+            })}
+            <p className="text-[11px] text-stone-400">
+              Drag stops to reorder them or move them to another day. Times are
+              rough straight-line estimates.
+            </p>
+          </div>
+        </div>
+      )}
 
       {formOpen && (
         <DayForm
@@ -193,6 +505,7 @@ function TripSettingsForm({
   const [start, setStart] = useState(settings.trip_start ?? "");
   const [end, setEnd] = useState(settings.trip_end ?? "");
   const [homeBase, setHomeBase] = useState(settings.based_in ?? "");
+  const [coverUrl, setCoverUrl] = useState(settings.cover_url ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -207,6 +520,7 @@ function TripSettingsForm({
         trip_start: start || null,
         trip_end: end || null,
         based_in: homeBase.trim() || null,
+        cover_url: coverUrl.trim() || null,
       });
       onSaved();
     } catch (e) {
@@ -259,6 +573,26 @@ function TripSettingsForm({
           <p className="mt-1 text-xs text-stone-400">
             Where you&apos;re staying — shown on the itinerary header.
           </p>
+        </div>
+
+        <div>
+          <label className="label" htmlFor="trip-cover">Cover photo URL</label>
+          <input
+            id="trip-cover"
+            className="input"
+            type="url"
+            value={coverUrl}
+            onChange={(e) => setCoverUrl(e.target.value)}
+            placeholder="https://… (paste any image link)"
+          />
+          {coverUrl.trim() && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={coverUrl.trim()}
+              alt="Cover preview"
+              className="mt-2 h-24 w-full rounded-2xl object-cover"
+            />
+          )}
         </div>
 
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
